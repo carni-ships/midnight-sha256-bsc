@@ -115,4 +115,49 @@ theorem majBitF_eq_spec (a b c : Bits32) (j : Fin 32) :
   unfold majBitF
   exact majF_bitF _ _ _
 
+
+/-- Iterating BS-C's 101-bit packed Horner step across `n` bits recovers `(a, e, w : Nat)`
+    limbs with `a, e, w < 2^n` whenever each delta bit is boolean (`0` or `1`). -/
+theorem packed_horner_sound
+    (n : Nat)
+    (acc : Nat → F) (dA dE dW : Nat → F)
+    (h0 : acc 0 = 0)
+    (hdA : ∀ k < n, dA k = 0 ∨ dA k = 1)
+    (hdE : ∀ k < n, dE k = 0 ∨ dE k = 1)
+    (hdW : ∀ k < n, dW k = 0 ∨ dW k = 1)
+    (hstep : ∀ k < n,
+      acc (k + 1) = 2 * acc k + dA k + (2 ^ 34 : F) * dE k + (2 ^ 68 : F) * dW k) :
+    ∃ a e w : Nat,
+      a < 2 ^ n ∧ e < 2 ^ n ∧ w < 2 ^ n ∧
+      acc n = (a : F) + (2 ^ 34 : F) * (e : F) + (2 ^ 68 : F) * (w : F) := by
+  induction n with
+  | zero =>
+    exact ⟨0, 0, 0, by decide, by decide, by decide, by simp [h0]⟩
+  | succ n ih =>
+    obtain ⟨a, e, w, ha, he, hw, hacc⟩ := ih
+      (fun k hk => hdA k (Nat.lt_succ_of_lt hk))
+      (fun k hk => hdE k (Nat.lt_succ_of_lt hk))
+      (fun k hk => hdW k (Nat.lt_succ_of_lt hk))
+      (fun k hk => hstep k (Nat.lt_succ_of_lt hk))
+    have hpow : 2 ^ (n + 1) = 2 * 2 ^ n := by rw [Nat.pow_succ]; omega
+    rcases hdA n (Nat.lt_succ_self n) with hA | hA <;>
+    rcases hdE n (Nat.lt_succ_self n) with hE | hE <;>
+    rcases hdW n (Nat.lt_succ_self n) with hW | hW
+    · refine ⟨2 * a, 2 * e, 2 * w, by omega, by omega, by omega, ?_⟩
+      rw [hstep n (Nat.lt_succ_self n), hacc, hA, hE, hW]; push_cast; ring
+    · refine ⟨2 * a, 2 * e, 2 * w + 1, by omega, by omega, by omega, ?_⟩
+      rw [hstep n (Nat.lt_succ_self n), hacc, hA, hE, hW]; push_cast; ring
+    · refine ⟨2 * a, 2 * e + 1, 2 * w, by omega, by omega, by omega, ?_⟩
+      rw [hstep n (Nat.lt_succ_self n), hacc, hA, hE, hW]; push_cast; ring
+    · refine ⟨2 * a, 2 * e + 1, 2 * w + 1, by omega, by omega, by omega, ?_⟩
+      rw [hstep n (Nat.lt_succ_self n), hacc, hA, hE, hW]; push_cast; ring
+    · refine ⟨2 * a + 1, 2 * e, 2 * w, by omega, by omega, by omega, ?_⟩
+      rw [hstep n (Nat.lt_succ_self n), hacc, hA, hE, hW]; push_cast; ring
+    · refine ⟨2 * a + 1, 2 * e, 2 * w + 1, by omega, by omega, by omega, ?_⟩
+      rw [hstep n (Nat.lt_succ_self n), hacc, hA, hE, hW]; push_cast; ring
+    · refine ⟨2 * a + 1, 2 * e + 1, 2 * w, by omega, by omega, by omega, ?_⟩
+      rw [hstep n (Nat.lt_succ_self n), hacc, hA, hE, hW]; push_cast; ring
+    · refine ⟨2 * a + 1, 2 * e + 1, 2 * w + 1, by omega, by omega, by omega, ?_⟩
+      rw [hstep n (Nat.lt_succ_self n), hacc, hA, hE, hW]; push_cast; ring
+
 end Solution.MidnightSHA256Pareto.BsCTrace
