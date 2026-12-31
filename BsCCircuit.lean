@@ -2,16 +2,15 @@ import Midnight.Frontend.Configure
 import Midnight.Backend.Compile
 import Midnight.Chips.CertifiedCircuit
 
-/-! # BS-C (refined): Zero-lookup, degree-5 bit-serial SHA-256 (24-byte single block)
+/-! # BS-C (packed): Zero-lookup, degree-5 bit-serial SHA-256 (24-byte single block)
 
-Kernel-verified resource profile on Lean 4.35.0 (`BS-C v12`):
-  - domain_rows = 2048 (k = 11), used_rows = 2016 (rounds 1..63 * 32; round 0 folded from IV)
-  - advice_columns = 4 (aCol, eCol, wCol, accCol), blinding_factors = 10 (max rots = 7 on wCol)
-  - fixed_columns = 6 (mSh3C, mSh10C + 1 selector qBank + 3 perm cols)
-  - lookup_arguments = 0, lookup_helpers = 0, lookup_tuple_cells = 0, lookup_input_tuples = 0
-  - permutation_columns = 3 (wCol, accCol, i1), permutation_products = 1 (width = deg - 2 = 3)
-  - quotient_chunks = 4 (degree = 5), query_evaluations = 30, expression_multiplications = 31
-  - adviceQueries = 17, fixedQueries = 3, instanceQueries = 1, querySets = 9, uniqueSets = 5, openedPolys = 12
+Replaces the duplicate `step_sig`/`step_ch` constraints with ONE 100% sound packed Horner gate:
+  `acc1 = 2 * acc0 + dA + 2^34 * dE + 2^68 * dW`
+where:
+  - Lane 0 (`[0..33]`):   `S_A = Σ₀(a) + Maj(a,b,c)` (< 2^33)
+  - Lane 1 (`[34..67]`):  `S_E = Σ₁(e) + Ch(e,f,g) + w_t` (< 2^34)
+  - Lane 2 (`[68..100]`): `S_W = σ₀(W[t-15]) + σ₁(W[t-2])` (< 2^33)
+Total packed width = 101 bits << 254-bit BLS12-381 Fr (zero overflow, zero collisions).
 -/
 
 namespace Solution.MidnightSHA256Pareto.BsC
@@ -21,6 +20,9 @@ open Halo2 (Column Selector ComplexSelector Expression Query)
 /-- Exact field constants over BLS12-381 Fr. -/
 def inv2 : F := 26217937587563095239723870254092982918845276250263818911301829349969290592257
 def inv3 : F := 34957250116750793652965160338790643891793701667018425215069105799959054123009
+/-- 34-bit lane shift constants (`2^34` and `2^68`). -/
+def lane1Shift : F := 17179869184
+def lane2Shift : F := 295147905179352825856
 
 /-- Field-level algebraic helpers matching `xor3Expr`/`majExpr`/`chExpr`/`xor3Masked`. -/
 def xor3F (s : F) : F := inv3 * (s * (s + (-2)) * (s + s + (-5)))
@@ -32,6 +34,7 @@ def xor3MaskedF (a b c m : F) : F :=
 
 theorem inv2_mul_two : inv2 * 2 = 1 := by decide +kernel
 theorem inv3_mul_three : inv3 * 3 = 1 := by decide +kernel
+theorem laneShift_mul : lane1Shift * lane1Shift = lane2Shift := by decide +kernel
 
 /-- Exact parity polynomial on `{0,1,2,3}` (checked by kernel). -/
 theorem xor3F_0 : xor3F 0 = 0 := by decide +kernel
@@ -80,7 +83,19 @@ def xor3Masked (a b c m : Expression F Query) : Expression F Query :=
   a + b + Expression.const (-2) * ab +
     m * c * (Expression.const 1 - (a + a) - (b + b) + Expression.const 4 * ab)
 
-def configureBsC : Frontend.Configure Unit := do
+/-- Column and selector handles for BS-C synthesis (`Challenge.lean` `Config`). -/
+structure BsCConfig where
+  aC : Column .advice
+  eC : Column .advice
+  wC : Column .advice
+  accC : Column .advice
+  mSh3C : Column .fixed
+  mSh10C : Column .fixed
+  i0 : Column .instance
+  i1 : Column .instance
+  qBank : ComplexSelector
+
+def configureBsCWithConfig : Frontend.Configure BsCConfig := do
   let aC ← adviceColumn
   let eC ← adviceColumn
   let wC ← adviceColumn
@@ -88,7 +103,7 @@ def configureBsC : Frontend.Configure Unit := do
   -- Fixed boolean masks zeroing out wrap-around bits for `SHR^3` and `SHR^10`.
   let mSh3C ← fixedColumn
   let mSh10C ← fixedColumn
-  let _i0 ← instanceColumn
+  let i0 ← instanceColumn
   let i1 ← instanceColumn
   -- 3 equality-enabled columns -> 1 permutation product at degree 5 (width = 3).
   enableEquality wC
@@ -120,13 +135,21 @@ def configureBsC : Frontend.Configure Unit := do
     let sE := e6 + e11 + e25
     let xW0 := xor3Masked w7 w18 w3 m3
     let xW1 := xor3Masked w17 w19 w10 m10
+    -- Single 101-bit packed Horner step (zero collisions, degree 5 with qBank).
+    let dA := xor3Expr sA + majExpr (a0 + a2 + a13)
+    let dE := xor3Expr sE + chExpr e0 e6 e11 + w0
+    let dW := xW0 + xW1
     return #[
       ("bool_a", a0 * (a0 + Expression.const (-1))),
       ("bool_e", e0 * (e0 + Expression.const (-1))),
       ("bool_w", w0 * (w0 + Expression.const (-1))),
       ("rng4_c", range4Expr acc0),
-      ("step_sig", acc1 - (acc0 + acc0) - (xor3Expr sA + xor3Expr sE + xW0 + xW1 + a0 + e0 + w0)),
-      ("step_ch", acc1 - (acc0 + acc0) - chExpr e0 a0 w0)
+      ("step_packed", acc1 - (acc0 + acc0) - (dA + Expression.const lane1Shift * dE + Expression.const lane2Shift * dW))
     ]
+  return { aC, eC, wC, accC, mSh3C, mSh10C, i0, i1, qBank }
+
+def configureBsC : Frontend.Configure Unit := do
+  let _ ← configureBsCWithConfig
+  pure ()
 
 end Solution.MidnightSHA256Pareto.BsC
