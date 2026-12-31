@@ -1,1 +1,70 @@
-# placeholder
+name: BS-C Lean 4.35.0 Verify
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bs_c_lean/**"
+      - "*.lean"
+      - "claim.json"
+      - ".github/workflows/bsc-verify.yml"
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_submission_checks:
+        description: "Also build Challenge.Instances.MidnightSHA256Pareto.SubmissionChecks"
+        type: boolean
+        default: false
+
+env:
+  CHALLENGE_REPO: zksecurity/midnight-sha256-challenge
+  CHALLENGE_REF: 7d6d02e2930788607b77b37e6a8d28bbff362e74
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout solution repo
+        uses: actions/checkout@v4
+        with:
+          path: sol
+
+      - name: Checkout pinned midnight-sha256-challenge
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CHALLENGE_REPO }}
+          ref: ${{ env.CHALLENGE_REF }}
+          path: chal
+
+      - name: Locate BS-C files and run banned-token scan
+        id: bsc
+        run: |
+          if [ -d "sol/bs_c_lean" ]; then
+            DIR="sol/bs_c_lean"
+          else
+            DIR="sol"
+          fi
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          if grep -rnE '\b(sorry|admit|native_decide|axiom|unsafe|implemented_by|extern)\b|Lean\.ofReduceBool|Lean\.trustCompiler' "$DIR"/*.lean; then
+            echo "::error::Forbidden Lean token found in $DIR/*.lean"
+            exit 1
+          fi
+          mkdir -p chal/Solution/MidnightSHA256Pareto
+          cp "$DIR"/*.lean chal/Solution/MidnightSHA256Pareto/
+          ls -la chal/Solution/MidnightSHA256Pareto/
+
+      - name: Build BS-C with official lean-action
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: chal
+          auto-config: false
+          build: true
+          build-args: "Solution.MidnightSHA256Pareto.BsCData Solution.MidnightSHA256Pareto.BsCCircuit Solution.MidnightSHA256Pareto.Main"
+          axiom-audit: true
+
+      - name: Build SubmissionChecks (optional)
+        if: ${{ inputs.run_submission_checks == true }}
+        working-directory: chal
+        run: lake build Challenge.Instances.MidnightSHA256Pareto.SubmissionChecks
