@@ -61,7 +61,7 @@ jobs:
           lake-package-directory: chal
           auto-config: false
           build: true
-          build-args: "Solution.MidnightSHA256Pareto.BsCData Solution.MidnightSHA256Pareto.BsCCircuit Solution.MidnightSHA256Pareto.Main"
+          build-args: "Solution.MidnightSHA256Pareto.BsCData Solution.MidnightSHA256Pareto.BsCCircuit Solution.MidnightSHA256Pareto.BsCSpec Solution.MidnightSHA256Pareto.BsCSynth Solution.MidnightSHA256Pareto.BsCConfigure Solution.MidnightSHA256Pareto.BsCExport Solution.MidnightSHA256Pareto.BsCConstantsCheck Solution.MidnightSHA256Pareto.BsCTrace Solution.MidnightSHA256Pareto.BsCMain Solution.MidnightSHA256Pareto.Main"
           axiom-audit: false
           
       - name: Build SubmissionChecks (optional)
