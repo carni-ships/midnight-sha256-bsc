@@ -13,10 +13,10 @@ import Solution.MidnightSHA256Pareto.BsCConstantsCheck
 import Solution.MidnightSHA256Pareto.BsCTrace
 import Solution.MidnightSHA256Pareto.BsCMain
 
-/-! # BS-C v25: wire `BsCMain.lean` (24 exportable `assign_many_small` message-byte regions)
+/-! # BS-C v26: 24 message regions + `1,984`-row `step_packed` region (`bsCAllOps_exportable`)
 
-All 9 prior modules verified green on Lean 4.35.0 (`step_packed`, `pack3_inj`, `.simple` planner,
-`24 + 1984 = 2008 ≤ 2037`, degree = 5, 0 lookups, 4 advice cols, 30 queryEvaluations).
+All 10 modules verified via GitHub Actions (`carni-ships/midnight-sha256-bsc`, `lean-action@v1`,
+Lean 4.35.0; `step_packed`, `pack3_inj`, `.simple` planner, `24 + 1984 = 2008 ≤ 2037`).
 -/
 
 namespace Solution.MidnightSHA256Pareto
@@ -77,9 +77,11 @@ theorem bsC_points :
        bsCSource.finalize.instanceQueries) = true := by
   decide +kernel
 
-/-- Smoke-check `BsCMain` message-byte regions (`length = 24`, `exportable`, fits `2008 ≤ 2037`). -/
-example : bsCMsgOps.length = 24 := bsCMsgOps_length
-example : Rust.exportable bsCMsgOps = true := bsCMsgOps_exportable
+/-- Smoke-check `BsCMain` full 25-region stream (`bsCAllOps_regionCount`, `bsCAllOps_exportable`). -/
+example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
+    (bsCAllOps rowF).length = 25 := bsCAllOps_regionCount rowF
+example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
+    Rust.exportable (bsCAllOps rowF) = true := bsCAllOps_exportable rowF
 example : bsCMsgOps.length + bsCActiveRows ≤ bsCUsableRows := bsCMsgOps_plus_active_fits
 example : bsCPlanner = .simple := bsCPlanner_is_simple
 
