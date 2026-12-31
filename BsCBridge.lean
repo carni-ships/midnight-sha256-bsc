@@ -61,7 +61,7 @@ theorem bsC_feedforward_eq_hashWords (message : Spec.Message) :
   Body.feedforward_reference message
 
 /-- `Preimage.hintMessage` reads the standard `"midnight.sha256.preimage"` hint key at width 24. -/
-theorem bsC_hintMessage_def (hint : Halo2.ProverHint F) :
+theorem bsC_hintMessage_def (hint : ProverHint F) :
     Preimage.hintMessage hint =
       ((hint "midnight.sha256.preimage" 24)[0]?.getD default).map ZMod.val := by
   rfl
