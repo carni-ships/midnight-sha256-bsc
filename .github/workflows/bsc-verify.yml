@@ -63,7 +63,8 @@ jobs:
           build: true
           build-args: "Solution.MidnightSHA256Pareto.BsCData Solution.MidnightSHA256Pareto.BsCCircuit Solution.MidnightSHA256Pareto.Main"
           axiom-audit: true
-
+          axiom-audit-root: "Solution.MidnightSHA256Pareto"
+          
       - name: Build SubmissionChecks (optional)
         if: ${{ inputs.run_submission_checks == true }}
         working-directory: chal
