@@ -12,11 +12,12 @@ import Solution.MidnightSHA256Pareto.BsCExport
 import Solution.MidnightSHA256Pareto.BsCConstantsCheck
 import Solution.MidnightSHA256Pareto.BsCTrace
 import Solution.MidnightSHA256Pareto.BsCMain
+import Solution.MidnightSHA256Pareto.BsCBridge
 
-/-! # BS-C v26: 24 message regions + `1,984`-row `step_packed` region (`bsCAllOps_exportable`)
+/-! # BS-C v28: wire `BsCBridge.lean` (`bsC_round_unpack_unique`, `bsC_feedforward_eq_hashWords`)
 
-All 10 modules verified via GitHub Actions (`carni-ships/midnight-sha256-bsc`, `lean-action@v1`,
-Lean 4.35.0; `step_packed`, `pack3_inj`, `.simple` planner, `24 + 1984 = 2008 ≤ 2037`).
+All 11 modules verified via GitHub Actions (`carni-ships/midnight-sha256-bsc`, `lean-action@v1`,
+Lean 4.35.0; `step_packed`, `pack3_inj`, `packed_horner_sound`, `exportable_publish`).
 -/
 
 namespace Solution.MidnightSHA256Pareto
@@ -28,6 +29,7 @@ open Solution.MidnightSHA256Pareto.BsCExport
 open Solution.MidnightSHA256Pareto.BsCConstants
 open Solution.MidnightSHA256Pareto.BsCTrace
 open Solution.MidnightSHA256Pareto.BsCMain
+open Solution.MidnightSHA256Pareto.BsCBridge
 open Challenge.MidnightSHA256Pareto
 
 /-- Compiled BS-C constraint system. -/
@@ -77,12 +79,17 @@ theorem bsC_points :
        bsCSource.finalize.instanceQueries) = true := by
   decide +kernel
 
-/-- Smoke-check `BsCMain` full 25-region stream (`bsCAllOps_regionCount`, `bsCAllOps_exportable`). -/
+/-- Smoke-check `BsCBridge` and `BsCExport` theorems. -/
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     (bsCAllOps rowF).length = 25 := bsCAllOps_regionCount rowF
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     Rust.exportable (bsCAllOps rowF) = true := bsCAllOps_exportable rowF
 example : bsCMsgOps.length + bsCActiveRows ≤ bsCUsableRows := bsCMsgOps_plus_active_fits
 example : bsCPlanner = .simple := bsCPlanner_is_simple
+example (m : Midnight.SHA256.Spec.Message) :
+    Midnight.SHA256.Semantics.Feedforward.expected Specs.SHA256.H0
+      (Specs.SHA256.sha256Compress Specs.SHA256.H0
+        (Specs.SHA256.messageSchedule (Midnight.SHA256.Spec.block m))) =
+      Midnight.SHA256.Spec.hashWords m := bsC_feedforward_eq_hashWords m
 
 end Solution.MidnightSHA256Pareto
