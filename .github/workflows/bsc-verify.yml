@@ -63,7 +63,12 @@ jobs:
           build: true
           build-args: "Solution.MidnightSHA256Pareto.BsCData Solution.MidnightSHA256Pareto.BsCCircuit Solution.MidnightSHA256Pareto.BsCSpec Solution.MidnightSHA256Pareto.BsCSynth Solution.MidnightSHA256Pareto.BsCConfigure Solution.MidnightSHA256Pareto.BsCExport Solution.MidnightSHA256Pareto.BsCConstantsCheck Solution.MidnightSHA256Pareto.BsCTrace Solution.MidnightSHA256Pareto.BsCMain Solution.MidnightSHA256Pareto.Main"
           axiom-audit: false
-          
+      - name: Surface Lean build errors as public annotations
+        if: failure()
+        working-directory: chal
+        run: |
+          lake build Solution.MidnightSHA256Pareto.BsCData Solution.MidnightSHA256Pareto.BsCCircuit Solution.MidnightSHA256Pareto.BsCSpec Solution.MidnightSHA256Pareto.BsCSynth Solution.MidnightSHA256Pareto.BsCConfigure Solution.MidnightSHA256Pareto.BsCExport Solution.MidnightSHA256Pareto.BsCConstantsCheck Solution.MidnightSHA256Pareto.BsCTrace Solution.MidnightSHA256Pareto.BsCMain Solution.MidnightSHA256Pareto.Main 2>&1 | tee /tmp/lean_err.log || true
+          grep -E 'error:' /tmp/lean_err.log | head -n 15 | while IFS= read -r line; do echo "::error::$line"; done
       - name: Build SubmissionChecks (optional)
         if: ${{ inputs.run_submission_checks == true }}
         working-directory: chal
