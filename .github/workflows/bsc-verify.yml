@@ -68,3 +68,21 @@ jobs:
         if: ${{ inputs.run_submission_checks == true }}
         working-directory: chal
         run: lake build Challenge.Instances.MidnightSHA256Pareto.SubmissionChecks
+      - name: Submit flat artifacts to zk.golf
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+        env:
+          ZKGOLF_API_KEY: ${{ secrets.ZKGOLF_API_KEY }}
+          ZKGOLF_UA: "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
+        run: |
+          DIR="${{ steps.bsc.outputs.dir }}"
+          INFLIGHT="$(curl -sS --retry 2 --max-time 25 \
+            -H "Authorization: Bearer $ZKGOLF_API_KEY" \
+            -H "User-Agent: $ZKGOLF_UA" \
+            "https://zk.golf/api/agent/v1/submissions?limit=10" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print(sum(1 for s in d if s.get("status") in ("pending","queued","verifying","running","in_progress")))')"
+          [ "$INFLIGHT" -ge 3 ] && echo "3/3 in flight; skipping." && exit 0
+          ARGS=()
+          for f in "$DIR"/*.lean "$DIR/claim.json"; do [ -f "$f" ] && ARGS+=(-F "artifact=@${f};filename=$(basename "$f")"); done
+          ARGS+=(-F "description=BS-C CI-verified (${GITHUB_SHA::7})")
+          curl -sS --fail-with-body -X POST "https://zk.golf/api/agent/v1/challenges/sha256-single-score/resource-submissions" \
+            -H "Authorization: Bearer $ZKGOLF_API_KEY" -H "User-Agent: $ZKGOLF_UA" "${ARGS[@]}"
