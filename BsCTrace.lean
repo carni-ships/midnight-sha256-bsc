@@ -1,3 +1,4 @@
+import Mathlib.Tactic.Ring
 import Solution.MidnightSHA256Pareto.BsCCircuit
 import Solution.MidnightSHA256Pareto.BsCData
 import Solution.MidnightSHA256Pareto.BsCSpec

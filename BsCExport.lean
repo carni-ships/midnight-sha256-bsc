@@ -1,5 +1,6 @@
 import Challenge.MidnightSHA256Pareto.Rust
 import Challenge.MidnightSHA256Pareto.Configured
+import Challenge.Instances.MidnightSHA256Pareto.Interface
 import Solution.MidnightSHA256Pareto.BsCCircuit
 import Solution.MidnightSHA256Pareto.BsCData
 import Solution.MidnightSHA256Pareto.BsCSpec
@@ -18,6 +19,7 @@ Provides compositional `Exportable` and `RowsHold` building blocks for `BS-C`:
 
 namespace Solution.MidnightSHA256Pareto.BsCExport
 open Halo2 Midnight Challenge.MidnightSHA256Pareto
+open Challenge.Instances.MidnightSHA256Pareto
 open Solution.MidnightSHA256Pareto.BsCConfigure
 
 /-- Any `assignAdvice` using `WitgenIR.ofFExpr` preserves `Rust.exportableRegion`. -/
@@ -44,8 +46,8 @@ theorem exportable_filter_true {ops : Operations F} {p : Operation F → Bool}
 
 /-- `Midnight.SHA256.Preimage.expose` emits only `constrainInstance` ops, so it is exportable. -/
 theorem exportable_expose (outputs : Array (AssignedCell F)) (i : RegionIndex) :
-    Rust.exportable ((Midnight.SHA256.Preimage.expose outputs).operations i) = true := by
-  rw [Midnight.SHA256.Preimage.expose_operations]
+    Rust.exportable ((Midnight.SHA256.Semantics.Preimage.expose outputs).operations i) = true := by
+  rw [Midnight.SHA256.Semantics.Preimage.expose_operations]
   unfold Rust.exportable
   exact List.all_eq_true.mpr fun op hop => by
     obtain ⟨_, _, rfl⟩ := List.mem_map.mp hop
@@ -54,14 +56,16 @@ theorem exportable_expose (outputs : Array (AssignedCell F)) (i : RegionIndex) :
 /-- `Configured.publish` only filters `loadTable` operations and appends `Preimage.expose`,
     so it preserves `Rust.exportable`. -/
 theorem exportable_publish
-    (main : Circuit F (Var Challenge.Instances.MidnightSHA256Pareto.Interface.Output F))
+    (main : Circuit F (Var Interface.Output F))
     (i : RegionIndex)
     (h : Rust.exportable (main.operations i) = true) :
     Rust.exportable ((Configured.publish main).operations i) = true := by
-  change Rust.exportable (main.operations i |>.filter (!Configured.isLoad ·) ++
-    ((Midnight.SHA256.Preimage.expose (main.output i).toArray).operations (main.nextRegionIndex i) ++
+  change Rust.exportable ((main.operations i).filter (!Configured.isLoad ·) ++
+    ((Midnight.SHA256.Semantics.Preimage.expose (main.output i).toArray).operations
+        (main.nextRegionIndex i) ++
       (main.operations i).filter Configured.isLoad)) = true
-  simp only [Rust.exportable_append, exportable_filter_true h, exportable_expose, Bool.and_self]
+  rw [Rust.exportable_append, Rust.exportable_append]
+  simp [exportable_filter_true h, exportable_expose]
 
 /-- `BS-C`'s gate specs are all owned (`!g.rows`), matching `Admitted.v1Stated`. -/
 theorem bsCCS_all_gates_owned :
