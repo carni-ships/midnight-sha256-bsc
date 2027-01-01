@@ -80,6 +80,7 @@ private theorem rowsHold_of_source {src : Keygen.CS} {ops : Operations F} {k : N
   ⟨Midnight.Chips.CertifiedCircuit.RowGatesHold.of_owned hGates ops k env.toEnvironment,
    Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated (ops := ops) (by simp [hLookups]) k env.toEnvironment⟩
 
+set_option maxHeartbeats 800000 in
 theorem bsC_rowsHold (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     Rust.RowsHold (candidate rowF).compiled := by
   intro env _ _ _ _ _
