@@ -71,24 +71,22 @@ theorem bsCCandidateSource_lookups_empty : bsCCandidateSource.lookups = #[] := b
 theorem bsCCandidateSource_gates_owned :
     bsCCandidateSource.gates.all (fun g => g.rows = false) = true := by decide +kernel
 
-/-- Keep `bsCMain`, `bsCAllOps`, and `bsCCandidateSource` opaque inside `bsC_rowsHold` so `whnf`
-    never unfolds `List.range 1984` or the compiled CS. -/
+private theorem rowsHold_of_source (src : Keygen.CS) (ops : Operations F) (k : Nat)
+    (env : ProverEnvironment F)
+    (hGates : src.gates.all (fun g => g.rows = false) = true)
+    (hLookups : src.lookups = #[]) :
+    Midnight.Chips.CertifiedCircuit.RowGatesHold src ops k env.toEnvironment ∧
+      Midnight.Chips.CertifiedCircuit.RowLookupsHold src ops k env.toEnvironment :=
+  ⟨Midnight.Chips.CertifiedCircuit.RowGatesHold.of_owned hGates ops k env.toEnvironment,
+   Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated (by simp [hLookups]) ops k env.toEnvironment⟩
+
+attribute [local irreducible] bsCMain bsCAllOps bsCStepBody bsCMsgOps in
 theorem bsC_rowsHold (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     Rust.RowsHold (candidate rowF).compiled := by
   intro env _ _ _ _ _
-  have hGates : bsCCandidateSource.gates.all (fun g => g.rows = false) = true :=
-    bsCCandidateSource_gates_owned
-  have hLookups : bsCCandidateSource.lookups = #[] :=
-    bsCCandidateSource_lookups_empty
-  have hSrc : (candidate rowF).compiled.source = bsCCandidateSource := rfl
-  constructor
-  · rw [hSrc]
-    exact Midnight.Chips.CertifiedCircuit.RowGatesHold.of_owned hGates
-      (Rust.operations (candidate rowF).compiled)
-      (candidate rowF).compiled.k env.toEnvironment
-  · rw [hSrc]
-    refine Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated ?_
-      (candidate rowF).compiled.k env.toEnvironment
-    simp [hLookups]
+  exact rowsHold_of_source bsCCandidateSource
+    (Rust.operations (candidate rowF).compiled)
+    (candidate rowF).compiled.k env
+    bsCCandidateSource_gates_owned bsCCandidateSource_lookups_empty
 
 end Solution.MidnightSHA256Pareto.BsCCandidate
