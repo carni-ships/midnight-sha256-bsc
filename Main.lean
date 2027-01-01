@@ -16,10 +16,11 @@ import Solution.MidnightSHA256Pareto.BsCBridge
 import Solution.MidnightSHA256Pareto.BsCElab
 import Solution.MidnightSHA256Pareto.BsCCandidate
 import Solution.MidnightSHA256Pareto.BsCShapes
+import Solution.MidnightSHA256Pareto.BsCWitness
 
-/-! # BS-C v31: fix `BsCCandidate` (`bsCCandidateSource`) + add `BsCShapes.lean` (`usedRows = 2008`)
+/-! # BS-C v32: add `BsCWitness.lean` (concrete 1,984-row `.ofFExpr` witness programs)
 
-All 12 previous modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
+All 12 base modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
 `lean-action@v1`, Lean 4.35.0; run `53075911625`).
 -/
 
@@ -36,6 +37,7 @@ open Solution.MidnightSHA256Pareto.BsCBridge
 open Solution.MidnightSHA256Pareto.BsCElab
 open Solution.MidnightSHA256Pareto.BsCCandidate
 open Solution.MidnightSHA256Pareto.BsCShapes
+open Solution.MidnightSHA256Pareto.BsCWitness
 open Challenge.MidnightSHA256Pareto
 
 /-- Compiled BS-C constraint system. -/
@@ -85,7 +87,7 @@ theorem bsC_points :
        bsCSource.finalize.instanceQueries) = true := by
   decide +kernel
 
-/-- Smoke-check `BsCBridge`, `BsCExport`, `BsCElab`, `BsCCandidate`, and `BsCShapes` theorems. -/
+/-- Smoke-check `BsCBridge`, `BsCExport`, `BsCElab`, `BsCCandidate`, `BsCShapes`, and `BsCWitness`. -/
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     (bsCAllOps rowF).length = 25 := bsCAllOps_regionCount rowF
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
@@ -109,7 +111,8 @@ example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     Rust.RowsHold (candidate rowF).compiled := bsC_rowsHold rowF
 example : (bsCRegionStarts.zipWith (· + ·) bsCRegionHeights).foldl max 0 = 2008 := bsCPlacedEnd_eq
-example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
-    (bsCStepBody bsCActiveRows rowF).length = 11904 := bsCStepBody_active_length rowF
+example : (bsCStepBody bsCActiveRows bsCRowF).length = 11904 := bsCConcrete_stepBody_length
+example : Rust.Exportable bsCConcreteCandidate.compiled := bsCConcrete_exportable
+example : Rust.RowsHold bsCConcreteCandidate.compiled := bsCConcrete_rowsHold
 
 end Solution.MidnightSHA256Pareto
