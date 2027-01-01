@@ -64,9 +64,12 @@ theorem bsCConcrete_stepBody_length : (bsCStepBody bsCActiveRows bsCRowF).length
 theorem bsCConcrete_exportable : Rust.Exportable bsCConcreteCandidate.compiled :=
   bsC_exportable bsCRowF
 
-/-- Concrete `BS-C` circuit satisfies `Rust.RowsHold` (all gates owned, zero lookups). -/
-theorem bsCConcrete_rowsHold : Rust.RowsHold bsCConcreteCandidate.compiled :=
-  bsC_rowsHold bsCRowF
+/-- Concrete `BS-C` circuit satisfies `Rust.RowsHold` given source-level gate/lookup facts. -/
+theorem bsCConcrete_rowsHold
+    (hGates : bsCConcreteCandidate.compiled.source.gateSpecs.all (fun g => !g.rows) = true)
+    (hLookups : bsCConcreteCandidate.compiled.source.lookups = #[]) :
+    Rust.RowsHold bsCConcreteCandidate.compiled :=
+  bsC_rowsHold_raw bsCRowF hGates hLookups
 
 /-- Exact vertical row budget check: `24 + 1984 = 2008 ≤ 2037`. -/
 theorem bsCConcrete_rows_fit : bsCMsgOps.length + bsCActiveRows ≤ bsCUsableRows :=

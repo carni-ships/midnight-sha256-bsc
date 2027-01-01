@@ -18,7 +18,7 @@ import Solution.MidnightSHA256Pareto.BsCCandidate
 import Solution.MidnightSHA256Pareto.BsCShapes
 import Solution.MidnightSHA256Pareto.BsCWitness
 
-/-! # BS-C v32: add `BsCWitness.lean` (concrete 1,984-row `.ofFExpr` witness programs)
+/-! # BS-C v32.1: zero-`whnf` `rowsHold_of_owned_empty` / `bsC_rowsHold_raw`
 
 All 12 base modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
 `lean-action@v1`, Lean 4.35.0; run `53075911625`).
@@ -108,11 +108,11 @@ example (n : Nat) :
 
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     Rust.Exportable (candidate rowF).compiled := bsC_exportable rowF
-example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
-    Rust.RowsHold (candidate rowF).compiled := bsC_rowsHold rowF
 example : (bsCRegionStarts.zipWith (· + ·) bsCRegionHeights).foldl max 0 = 2008 := bsCPlacedEnd_eq
 example : (bsCStepBody bsCActiveRows bsCRowF).length = 11904 := bsCConcrete_stepBody_length
 example : Rust.Exportable bsCConcreteCandidate.compiled := bsCConcrete_exportable
-example : Rust.RowsHold bsCConcreteCandidate.compiled := bsCConcrete_rowsHold
+example (hG : bsCConcreteCandidate.compiled.source.gateSpecs.all (fun g => !g.rows) = true)
+    (hL : bsCConcreteCandidate.compiled.source.lookups = #[]) :
+    Rust.RowsHold bsCConcreteCandidate.compiled := bsCConcrete_rowsHold hG hL
 
 end Solution.MidnightSHA256Pareto

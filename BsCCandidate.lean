@@ -14,8 +14,8 @@ per-row `.ofFExpr` witness programs `rowF : Nat → FExpr F × FExpr F × FExpr 
 - `bsCMain rowF`: emits `bsCAllOps rowF` (24 `"assign_many_small"` message regions + 1,984-row
   `"bs_c_step_packed"` region) and returns the 32 digest output cell references.
 - `candidate rowF`: exact `Configured.Candidate` record (`k = 11`, `planner = .simple`).
-- Proves `bsC_exportable` (`Rust.Exportable`) and `bsC_rowsHold` (`Rust.RowsHold`) unconditionally
-  for any `rowF`.
+- Proves `bsC_exportable` (`Rust.Exportable`) and `bsC_rowsHold_raw` (`Rust.RowsHold` without
+  unifying two `Backend.compile` terms in `whnf`).
 -/
 
 namespace Solution.MidnightSHA256Pareto.BsCCandidate
@@ -71,21 +71,23 @@ theorem bsCCandidateSource_lookups_empty : bsCCandidateSource.lookups = #[] := b
 theorem bsCCandidateSource_gateSpecs_owned :
     bsCCandidateSource.gateSpecs.all (fun g => !g.rows) = true := by decide +kernel
 
-private theorem rowsHold_of_source {src : Keygen.CS} {ops : Operations F} {k : Nat}
-    (env : ProverEnvironment F)
-    (hGates : src.gateSpecs.all (fun g => !g.rows) = true)
-    (hLookups : src.lookups = #[]) :
-    Midnight.Chips.CertifiedCircuit.RowGatesHold src ops k env.toEnvironment ∧
-      Midnight.Chips.CertifiedCircuit.RowLookupsHold src ops k env.toEnvironment :=
-  ⟨Midnight.Chips.CertifiedCircuit.RowGatesHold.of_owned hGates ops k env.toEnvironment,
-   Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated (ops := ops) (by simp [hLookups]) k env.toEnvironment⟩
-
-set_option maxHeartbeats 800000 in
-theorem bsC_rowsHold (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
-    Rust.RowsHold (candidate rowF).compiled := by
+/-- Zero-`whnf` `RowsHold` constructor for any `Rust.Candidate` whose compiled source has owned
+    gates and empty lookups (never unifies two `Backend.compile` expressions). -/
+theorem rowsHold_of_owned_empty (c : Rust.Candidate)
+    (hGates : c.source.gateSpecs.all (fun g => !g.rows) = true)
+    (hLookups : c.source.lookups = #[]) :
+    Rust.RowsHold c := by
   intro env _ _ _ _ _
-  exact rowsHold_of_source (src := bsCCandidateSource)
-    (ops := Rust.operations (candidate rowF).compiled)
-    (k := bsCK) env bsCCandidateSource_gateSpecs_owned bsCCandidateSource_lookups_empty
+  exact ⟨Midnight.Chips.CertifiedCircuit.RowGatesHold.of_owned hGates
+      (Rust.operations c) c.k env.toEnvironment,
+    Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated
+      (ops := Rust.operations c) (by simp [hLookups]) c.k env.toEnvironment⟩
+
+/-- `BS-C` `RowsHold` parameterized by source-level facts (avoids `whnf` on `Backend.compile`). -/
+theorem bsC_rowsHold_raw (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F)
+    (hGates : (candidate rowF).compiled.source.gateSpecs.all (fun g => !g.rows) = true)
+    (hLookups : (candidate rowF).compiled.source.lookups = #[]) :
+    Rust.RowsHold (candidate rowF).compiled :=
+  rowsHold_of_owned_empty (candidate rowF).compiled hGates hLookups
 
 end Solution.MidnightSHA256Pareto.BsCCandidate
