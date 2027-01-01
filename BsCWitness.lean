@@ -28,21 +28,25 @@ def bsCEHintKey : String := "midnight.sha256.bsc.e"
 def bsCWHintKey : String := "midnight.sha256.bsc.w"
 def bsCAccHintKey : String := "midnight.sha256.bsc.acc"
 
+/-- Bounded row index `Fin bsCActiveRows` for `FExpr.hintGet`. -/
+def bsCRowIdx (r : Nat) : Fin bsCActiveRows :=
+  ⟨r % bsCActiveRows, Nat.mod_lt r (by decide)⟩
+
 /-- Per-row `.ofFExpr` witness program for `aC` (`⟨0⟩`). -/
 def bsCAExpr (r : Nat) : FExpr F :=
-  .hintGet bsCAHintKey bsCActiveRows (.const 0) r
+  .hintGet bsCAHintKey bsCActiveRows (.const 0) (bsCRowIdx r)
 
 /-- Per-row `.ofFExpr` witness program for `eC` (`⟨1⟩`). -/
 def bsCEExpr (r : Nat) : FExpr F :=
-  .hintGet bsCEHintKey bsCActiveRows (.const 0) r
+  .hintGet bsCEHintKey bsCActiveRows (.const 0) (bsCRowIdx r)
 
 /-- Per-row `.ofFExpr` witness program for `wC` (`⟨2⟩`). -/
 def bsCWExpr (r : Nat) : FExpr F :=
-  .hintGet bsCWHintKey bsCActiveRows (.const 0) r
+  .hintGet bsCWHintKey bsCActiveRows (.const 0) (bsCRowIdx r)
 
 /-- Per-row `.ofFExpr` witness program for `accC` (`⟨3⟩`, 101-bit packed Horner accumulator). -/
 def bsCAccExpr (r : Nat) : FExpr F :=
-  .hintGet bsCAccHintKey bsCActiveRows (.const 0) r
+  .hintGet bsCAccHintKey bsCActiveRows (.const 0) (bsCRowIdx r)
 
 /-- Combined 4-column per-row `.ofFExpr` witness program generator. -/
 def bsCRowF (r : Nat) : FExpr F × FExpr F × FExpr F × FExpr F :=
