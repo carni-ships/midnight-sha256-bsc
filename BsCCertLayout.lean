@@ -21,35 +21,34 @@ theorem regionNoDeferredConstants_append {a b : RegionOperations F}
     (ha : CopyLawful.RegionNoDeferredConstants a)
     (hb : CopyLawful.RegionNoDeferredConstants b) :
     CopyLawful.RegionNoDeferredConstants (a ++ b) := by
-  intro op hop
+  intro cell value hop
   rcases List.mem_append.mp hop with h | h
-  · exact ha op h
-  · exact hb op h
+  · exact ha cell value h
+  · exact hb cell value h
 
 /-- Each message-byte region writes only `.assignAdvice`, so it has zero deferred constants. -/
 theorem bsCMsgRegion_noDeferredConstants (i : Fin 24) :
     CopyLawful.RegionNoDeferredConstants [.assignAdvice ⟨1⟩ 0 (bsCMsgPrograms.get i)] := by
-  intro op hop
+  intro cell value hop
   simp only [List.mem_singleton] at hop
-  subst hop
-  trivial
+  cases hop
 
 /-- Each row of `bsCStepRowOps` writes only `.assignFixed` and `.assignAdvice` (zero deferred constants). -/
 theorem bsCStepRowOps_noDeferredConstants (r : Nat) (aProg eProg wProg accProg : FExpr F) :
     CopyLawful.RegionNoDeferredConstants (bsCStepRowOps r aProg eProg wProg accProg) := by
-  intro op hop
+  intro cell value hop
   simp only [bsCStepRowOps, List.mem_cons, List.not_mem_nil, or_false] at hop
-  rcases hop with rfl | rfl | rfl | rfl | rfl | rfl <;> trivial
+  rcases hop with h | h | h | h | h | h <;> cases h
 
 /-- The full `nRows` `step_packed` body has zero deferred constants for any `rowF`. -/
 theorem bsCStepBody_noDeferredConstants (nRows : Nat)
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     CopyLawful.RegionNoDeferredConstants (bsCStepBody nRows rowF) := by
-  intro op hop
+  intro cell value hop
   unfold bsCStepBody at hop
   rw [List.mem_flatMap] at hop
   rcases hop with ⟨r, _, hmem⟩
-  exact bsCStepRowOps_noDeferredConstants r (rowF r).1 (rowF r).2.1 (rowF r).2.2.1 (rowF r).2.2.2 op hmem
+  exact bsCStepRowOps_noDeferredConstants r (rowF r).1 (rowF r).2.1 (rowF r).2.2.1 (rowF r).2.2.2 cell value hmem
 
 /-- `bsCAllOps rowF` has zero deferred constants across all 25 regions (`24` msg + `1` step). -/
 theorem bsCAllOps_noDeferredConstants
