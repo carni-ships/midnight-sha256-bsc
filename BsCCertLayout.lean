@@ -64,7 +64,7 @@ theorem bsCAllOps_noDeferredConstants
     rw [← heq.2]
     exact bsCMsgRegion_noDeferredConstants i
   · simp only [List.mem_singleton, Operation.region.injEq] at hstep
-    rw [← hstep.2]
+    rw [hstep.2]
     exact bsCStepBody_noDeferredConstants bsCActiveRows rowF
 
 /-- `CopyLawful.ConstantsPlaced` holds for `bsCAllOps rowF` under `.simple` with `constantColumn = none`. -/
