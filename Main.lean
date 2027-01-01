@@ -15,8 +15,9 @@ import Solution.MidnightSHA256Pareto.BsCMain
 import Solution.MidnightSHA256Pareto.BsCBridge
 import Solution.MidnightSHA256Pareto.BsCElab
 import Solution.MidnightSHA256Pareto.BsCCandidate
+import Solution.MidnightSHA256Pareto.BsCShapes
 
-/-! # BS-C v30: wire `BsCCandidate.lean` (`candidate`, `bsC_exportable`, `bsC_rowsHold`)
+/-! # BS-C v31: fix `BsCCandidate` (`bsCCandidateSource`) + add `BsCShapes.lean` (`usedRows = 2008`)
 
 All 12 previous modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
 `lean-action@v1`, Lean 4.35.0; run `53075911625`).
@@ -34,6 +35,7 @@ open Solution.MidnightSHA256Pareto.BsCMain
 open Solution.MidnightSHA256Pareto.BsCBridge
 open Solution.MidnightSHA256Pareto.BsCElab
 open Solution.MidnightSHA256Pareto.BsCCandidate
+open Solution.MidnightSHA256Pareto.BsCShapes
 open Challenge.MidnightSHA256Pareto
 
 /-- Compiled BS-C constraint system. -/
@@ -83,7 +85,7 @@ theorem bsC_points :
        bsCSource.finalize.instanceQueries) = true := by
   decide +kernel
 
-/-- Smoke-check `BsCBridge`, `BsCExport`, `BsCElab`, and `BsCCandidate` theorems. -/
+/-- Smoke-check `BsCBridge`, `BsCExport`, `BsCElab`, `BsCCandidate`, and `BsCShapes` theorems. -/
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     (bsCAllOps rowF).length = 25 := bsCAllOps_regionCount rowF
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
@@ -106,5 +108,8 @@ example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2
     Rust.Exportable (candidate rowF).compiled := bsC_exportable rowF
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     Rust.RowsHold (candidate rowF).compiled := bsC_rowsHold rowF
+example : (bsCRegionStarts.zipWith (· + ·) bsCRegionHeights).foldl max 0 = 2008 := bsCPlacedEnd_eq
+example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
+    (bsCStepBody bsCActiveRows rowF).length = 11904 := bsCStepBody_active_length rowF
 
 end Solution.MidnightSHA256Pareto

@@ -56,24 +56,6 @@ theorem candidate_k (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
 theorem candidate_planner (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     (candidate rowF).planner = .simple := rfl
 
-theorem candidate_program_eq (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
-    (candidate rowF).program = configureBsC := rfl
-
-theorem candidate_source_eq (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
-    (candidate rowF).compiled.source = bsCCS := by
-  change Backend.compile (candidate rowF).program = Backend.compile configureBsC
-  rw [candidate_program_eq]
-
-theorem candidate_source_lookups_empty (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
-    (candidate rowF).compiled.source.lookups = #[] := by
-  rw [candidate_source_eq]
-  exact bsCCS_lookups_empty
-
-theorem candidate_source_gates_owned (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
-    (candidate rowF).compiled.source.gates.all (fun g => g.rows = false) = true := by
-  rw [candidate_source_eq]
-  exact bsCCS_gate_owned
-
 /-- `BS-C` satisfies `Rust.Exportable` unconditionally for any `.ofFExpr` row program `rowF`. -/
 theorem bsC_exportable (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     Rust.Exportable (candidate rowF).compiled := by
@@ -81,19 +63,31 @@ theorem bsC_exportable (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F)
   change Rust.exportable ((Configured.publish (bsCMain rowF)).operations 0) = true
   exact exportable_publish (bsCMain rowF) 0 (bsCAllOps_exportable rowF)
 
-/-- `BS-C` satisfies `Rust.RowsHold` unconditionally (all gates owned, zero lookups). -/
+/-- Compiled BS-C source for `(candidate rowF).program` (independent of `rowF`). -/
+def bsCCandidateSource : Keygen.CS :=
+  Backend.compile (⟨fun counts => ((), (configureBsCWithConfig.plan counts).2)⟩ : Configure F Unit)
+
+theorem bsCCandidateSource_lookups_empty : bsCCandidateSource.lookups = #[] := by decide +kernel
+theorem bsCCandidateSource_gates_owned :
+    bsCCandidateSource.gates.all (fun g => g.rows = false) = true := by decide +kernel
+
+/-- Keep `bsCMain`, `bsCAllOps`, and `bsCCandidateSource` opaque inside `bsC_rowsHold` so `whnf`
+    never unfolds `List.range 1984` or the compiled CS. -/
 theorem bsC_rowsHold (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     Rust.RowsHold (candidate rowF).compiled := by
   intro env _ _ _ _ _
-  have hGates : (candidate rowF).compiled.source.gates.all (fun g => g.rows = false) = true :=
-    candidate_source_gates_owned rowF
-  have hLookups : (candidate rowF).compiled.source.lookups = #[] :=
-    candidate_source_lookups_empty rowF
+  have hGates : bsCCandidateSource.gates.all (fun g => g.rows = false) = true :=
+    bsCCandidateSource_gates_owned
+  have hLookups : bsCCandidateSource.lookups = #[] :=
+    bsCCandidateSource_lookups_empty
+  have hSrc : (candidate rowF).compiled.source = bsCCandidateSource := rfl
   constructor
-  · exact Midnight.Chips.CertifiedCircuit.RowGatesHold.of_owned hGates
+  · rw [hSrc]
+    exact Midnight.Chips.CertifiedCircuit.RowGatesHold.of_owned hGates
       (Rust.operations (candidate rowF).compiled)
       (candidate rowF).compiled.k env.toEnvironment
-  · refine Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated ?_
+  · rw [hSrc]
+    refine Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated ?_
       (candidate rowF).compiled.k env.toEnvironment
     simp [hLookups]
 
