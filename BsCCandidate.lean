@@ -56,8 +56,13 @@ theorem candidate_k (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
 theorem candidate_planner (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     (candidate rowF).planner = .simple := rfl
 
+theorem candidate_program_eq (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
+    (candidate rowF).program = configureBsC := rfl
+
 theorem candidate_source_eq (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
-    (candidate rowF).compiled.source = bsCCS := rfl
+    (candidate rowF).compiled.source = bsCCS := by
+  change Backend.compile (candidate rowF).program = Backend.compile configureBsC
+  rw [candidate_program_eq]
 
 theorem candidate_source_lookups_empty (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     (candidate rowF).compiled.source.lookups = #[] := by
@@ -80,13 +85,16 @@ theorem bsC_exportable (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F)
 theorem bsC_rowsHold (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     Rust.RowsHold (candidate rowF).compiled := by
   intro env _ _ _ _ _
-  refine ⟨?_, ?_⟩
-  · exact Midnight.Chips.CertifiedCircuit.RowGatesHold.of_owned
-      (candidate_source_gates_owned rowF)
+  have hGates : (candidate rowF).compiled.source.gates.all (fun g => g.rows = false) = true :=
+    candidate_source_gates_owned rowF
+  have hLookups : (candidate rowF).compiled.source.lookups = #[] :=
+    candidate_source_lookups_empty rowF
+  constructor
+  · exact Midnight.Chips.CertifiedCircuit.RowGatesHold.of_owned hGates
       (Rust.operations (candidate rowF).compiled)
       (candidate rowF).compiled.k env.toEnvironment
-  · exact Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated
-      (by simp [candidate_source_lookups_empty rowF])
+  · refine Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated ?_
       (candidate rowF).compiled.k env.toEnvironment
+    simp [hLookups]
 
 end Solution.MidnightSHA256Pareto.BsCCandidate
