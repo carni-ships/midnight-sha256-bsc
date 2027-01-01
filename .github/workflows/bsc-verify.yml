@@ -70,11 +70,12 @@ jobs:
           lake build Solution.MidnightSHA256Pareto.BsCData Solution.MidnightSHA256Pareto.BsCCircuit Solution.MidnightSHA256Pareto.BsCSpec Solution.MidnightSHA256Pareto.BsCSynth Solution.MidnightSHA256Pareto.BsCConfigure Solution.MidnightSHA256Pareto.BsCExport Solution.MidnightSHA256Pareto.BsCConstantsCheck Solution.MidnightSHA256Pareto.BsCTrace Solution.MidnightSHA256Pareto.BsCMain Solution.MidnightSHA256Pareto.BsCBridge Solution.MidnightSHA256Pareto.BsCElab Solution.MidnightSHA256Pareto.BsCCandidate Solution.MidnightSHA256Pareto.BsCShapes Solution.MidnightSHA256Pareto.Main 2>&1 | tee /tmp/lean_err.log || true
           grep -E 'error:' /tmp/lean_err.log | head -n 15 | while IFS= read -r line; do echo "::error::$line"; done
       - name: Build SubmissionChecks (optional)
+        id: subchecks
         if: ${{ inputs.run_submission_checks == true }}
         working-directory: chal
         run: lake build Challenge.Instances.MidnightSHA256Pareto.SubmissionChecks
       - name: Submit flat artifacts to zk.golf
-        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.subchecks.outcome == 'success' }}
         env:
           ZKGOLF_API_KEY: ${{ secrets.ZKGOLF_API_KEY }}
           ZKGOLF_UA: "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
