@@ -40,16 +40,18 @@ theorem bsCAllOps_tables (counts : ConfigureCounts) (usable : Nat)
 theorem bsCAllOps_tableColumns_nil
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     OperationsLawful.tableColumns (bsCAllOps rowF) = [] := by
-  unfold OperationsLawful.tableColumns bsCAllOps
-  rw [List.filterMap_append]
-  have hmsg : List.filterMap (fun
-      | .loadTable table values => if values.isEmpty then none else some table.inner.index
-      | _ => none) bsCMsgOps = [] := by
-    unfold bsCMsgOps
-    rw [List.filterMap_map]
-    simp [bsCMsgRegionOp]
-  rw [hmsg]
-  rfl
+  rw [OperationsLawful.tableColumns, List.filterMap_eq_nil_iff]
+  intro op hop
+  unfold bsCAllOps at hop
+  rcases List.mem_append.mp hop with hmsg | hstep
+  · unfold bsCMsgOps at hmsg
+    rw [List.mem_map] at hmsg
+    rcases hmsg with ⟨i, _, heq⟩
+    rw [← heq]
+    rfl
+  · simp only [List.mem_singleton] at hstep
+    rw [hstep]
+    rfl
 
 /-- `OperationsLawful.Lawful.tablesDistinct` holds trivially (`[]` is `Nodup`). -/
 theorem bsCAllOps_tablesDistinct
