@@ -68,25 +68,23 @@ def bsCCandidateSource : Keygen.CS :=
   Backend.compile (⟨fun counts => ((), (configureBsCWithConfig.plan counts).2)⟩ : Configure F Unit)
 
 theorem bsCCandidateSource_lookups_empty : bsCCandidateSource.lookups = #[] := by decide +kernel
-theorem bsCCandidateSource_gates_owned :
-    bsCCandidateSource.gates.all (fun g => g.rows = false) = true := by decide +kernel
+theorem bsCCandidateSource_gateSpecs_owned :
+    bsCCandidateSource.gateSpecs.all (fun g => !g.rows) = true := by decide +kernel
 
-private theorem rowsHold_of_source (src : Keygen.CS) (ops : Operations F) (k : Nat)
+private theorem rowsHold_of_source {src : Keygen.CS} {ops : Operations F} {k : Nat}
     (env : ProverEnvironment F)
-    (hGates : src.gates.all (fun g => g.rows = false) = true)
+    (hGates : src.gateSpecs.all (fun g => !g.rows) = true)
     (hLookups : src.lookups = #[]) :
     Midnight.Chips.CertifiedCircuit.RowGatesHold src ops k env.toEnvironment ∧
       Midnight.Chips.CertifiedCircuit.RowLookupsHold src ops k env.toEnvironment :=
   ⟨Midnight.Chips.CertifiedCircuit.RowGatesHold.of_owned hGates ops k env.toEnvironment,
-   Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated (by simp [hLookups]) ops k env.toEnvironment⟩
+   Midnight.Chips.CertifiedCircuit.RowLookupsHold.of_stated (ops := ops) (by simp [hLookups]) k env.toEnvironment⟩
 
-attribute [local irreducible] bsCMain bsCAllOps bsCStepBody bsCMsgOps in
 theorem bsC_rowsHold (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     Rust.RowsHold (candidate rowF).compiled := by
   intro env _ _ _ _ _
-  exact rowsHold_of_source bsCCandidateSource
-    (Rust.operations (candidate rowF).compiled)
-    (candidate rowF).compiled.k env
-    bsCCandidateSource_gates_owned bsCCandidateSource_lookups_empty
+  exact rowsHold_of_source (src := bsCCandidateSource)
+    (ops := Rust.operations (candidate rowF).compiled)
+    (k := bsCK) env bsCCandidateSource_gateSpecs_owned bsCCandidateSource_lookups_empty
 
 end Solution.MidnightSHA256Pareto.BsCCandidate
