@@ -13,8 +13,9 @@ import Solution.MidnightSHA256Pareto.BsCConstantsCheck
 import Solution.MidnightSHA256Pareto.BsCTrace
 import Solution.MidnightSHA256Pareto.BsCMain
 import Solution.MidnightSHA256Pareto.BsCBridge
+import Solution.MidnightSHA256Pareto.BsCElab
 
-/-! # BS-C v28: wire `BsCBridge.lean` (`bsC_round_unpack_unique`, `bsC_feedforward_eq_hashWords`)
+/-! # BS-C v29: wire `BsCElab.lean` (`bsCBlank` helpers for `instance elaborated`)
 
 All 11 modules verified via GitHub Actions (`carni-ships/midnight-sha256-bsc`, `lean-action@v1`,
 Lean 4.35.0; `step_packed`, `pack3_inj`, `packed_horner_sound`, `exportable_publish`).
@@ -30,6 +31,7 @@ open Solution.MidnightSHA256Pareto.BsCConstants
 open Solution.MidnightSHA256Pareto.BsCTrace
 open Solution.MidnightSHA256Pareto.BsCMain
 open Solution.MidnightSHA256Pareto.BsCBridge
+open Solution.MidnightSHA256Pareto.BsCElab
 open Challenge.MidnightSHA256Pareto
 
 /-- Compiled BS-C constraint system. -/
@@ -91,5 +93,11 @@ example (m : Midnight.SHA256.Spec.Message) :
       (Specs.SHA256.sha256Compress Specs.SHA256.H0
         (Specs.SHA256.messageSchedule (Midnight.SHA256.Spec.block m))) =
       Midnight.SHA256.Spec.hashWords m := bsC_feedforward_eq_hashWords m
+
+example (n : Nat) (self : Halo2.RegionIndex) :
+    ((bsCBlank n).operations self).AdviceWritesDistinct := bsCBlank_adviceWritesDistinct n self
+example (n : Nat) :
+    Halo2.Operations.regionCount (List.replicate n (.region "" [] : Halo2.Operation F)) = n :=
+  regionCount_replicate n
 
 end Solution.MidnightSHA256Pareto
