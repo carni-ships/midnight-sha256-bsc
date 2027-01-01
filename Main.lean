@@ -18,11 +18,12 @@ import Solution.MidnightSHA256Pareto.BsCCandidate
 import Solution.MidnightSHA256Pareto.BsCShapes
 import Solution.MidnightSHA256Pareto.BsCWitness
 import Solution.MidnightSHA256Pareto.BsCAdmitted
+import Solution.MidnightSHA256Pareto.BsCCertificate
 
-/-! # BS-C v33: add `BsCAdmitted.lean` (all kernel-decidable `Admitted` sub-obligations)
+/-! # BS-C v34: add `BsCCertificate.lean` (`CertifiedCircuit.Certificate` scalar fields)
 
-All 15 previous modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
-`lean-action@v1`, Lean 4.35.0; run `53152366043`).
+All 16 previous modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
+`lean-action@v1`, Lean 4.35.0; run `53175969609`).
 -/
 
 namespace Solution.MidnightSHA256Pareto
@@ -40,6 +41,7 @@ open Solution.MidnightSHA256Pareto.BsCCandidate
 open Solution.MidnightSHA256Pareto.BsCShapes
 open Solution.MidnightSHA256Pareto.BsCWitness
 open Solution.MidnightSHA256Pareto.BsCAdmitted
+open Solution.MidnightSHA256Pareto.BsCCertificate
 open Challenge.MidnightSHA256Pareto
 
 /-- Compiled BS-C constraint system. -/
@@ -89,7 +91,7 @@ theorem bsC_points :
        bsCSource.finalize.instanceQueries) = true := by
   decide +kernel
 
-/-- Smoke-check `BsCBridge`, `BsCExport`, `BsCElab`, `BsCCandidate`, `BsCShapes`, `BsCWitness`, `BsCAdmitted`. -/
+/-- Smoke-check `BsCBridge`, `BsCExport`, `BsCElab`, `BsCCandidate`, `BsCShapes`, `BsCWitness`, `BsCAdmitted`, `BsCCertificate`. -/
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     (bsCAllOps rowF).length = 25 := bsCAllOps_regionCount rowF
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
@@ -123,5 +125,11 @@ example :
     bsCCandidateSource.lookups = #[] ∧
     bsCCandidateSource.constantColumns = #[] ∧
     bsCCandidateSource.gateSpecs.all (fun g => !g.rows) = true := bsCCand_admitted_core
+example :
+    (bsCCandidateSource.blindingFactors + 3 ≤ 2 ^ bsCK) ∧
+    (Midnight.Chips.CertifiedCircuit.layoutConfig bsCCandidateSource bsCK).usableRows = 2037 ∧
+    (Midnight.Chips.CertifiedCircuit.fixedColumns bsCCandidateSource).length = 2 ∧
+    (Midnight.Chips.CertifiedCircuit.permutationColumns bsCCandidateSource).length = 3 ∧
+    bsCCandidateSource.constantColumn = none := bsCCand_cert_scalar_bundle
 
 end Solution.MidnightSHA256Pareto
