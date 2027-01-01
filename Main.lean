@@ -19,11 +19,12 @@ import Solution.MidnightSHA256Pareto.BsCShapes
 import Solution.MidnightSHA256Pareto.BsCWitness
 import Solution.MidnightSHA256Pareto.BsCAdmitted
 import Solution.MidnightSHA256Pareto.BsCCertificate
+import Solution.MidnightSHA256Pareto.BsCCertLayout
 
-/-! # BS-C v34: add `BsCCertificate.lean` (`CertifiedCircuit.Certificate` scalar fields)
+/-! # BS-C v35: add `BsCCertLayout.lean` (`NoDeferredConstants` & `ConstantsPlaced`)
 
-All 16 previous modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
-`lean-action@v1`, Lean 4.35.0; run `53175969609`).
+All 17 previous modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
+`lean-action@v1`, Lean 4.35.0; run `53177216226`).
 -/
 
 namespace Solution.MidnightSHA256Pareto
@@ -42,6 +43,7 @@ open Solution.MidnightSHA256Pareto.BsCShapes
 open Solution.MidnightSHA256Pareto.BsCWitness
 open Solution.MidnightSHA256Pareto.BsCAdmitted
 open Solution.MidnightSHA256Pareto.BsCCertificate
+open Solution.MidnightSHA256Pareto.BsCCertLayout
 open Challenge.MidnightSHA256Pareto
 
 /-- Compiled BS-C constraint system. -/
@@ -91,7 +93,7 @@ theorem bsC_points :
        bsCSource.finalize.instanceQueries) = true := by
   decide +kernel
 
-/-- Smoke-check `BsCBridge`, `BsCExport`, `BsCElab`, `BsCCandidate`, `BsCShapes`, `BsCWitness`, `BsCAdmitted`, `BsCCertificate`. -/
+/-- Smoke-check all `BS-C` contract modules. -/
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     (bsCAllOps rowF).length = 25 := bsCAllOps_regionCount rowF
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
@@ -131,5 +133,8 @@ example :
     (Midnight.Chips.CertifiedCircuit.fixedColumns bsCCandidateSource).length = 2 ∧
     (Midnight.Chips.CertifiedCircuit.permutationColumns bsCCandidateSource).length = 3 ∧
     bsCCandidateSource.constantColumn = none := bsCCand_cert_scalar_bundle
+example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
+    Midnight.Chips.CopyLawful.ConstantsPlaced (bsCAllOps rowF) none bsCUsableRows .simple :=
+  bsCAllOps_constantsPlaced rowF
 
 end Solution.MidnightSHA256Pareto
