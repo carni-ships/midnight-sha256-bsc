@@ -17,11 +17,12 @@ import Solution.MidnightSHA256Pareto.BsCElab
 import Solution.MidnightSHA256Pareto.BsCCandidate
 import Solution.MidnightSHA256Pareto.BsCShapes
 import Solution.MidnightSHA256Pareto.BsCWitness
+import Solution.MidnightSHA256Pareto.BsCAdmitted
 
-/-! # BS-C v32.1: zero-`whnf` `rowsHold_of_owned_empty` / `bsC_rowsHold_raw`
+/-! # BS-C v33: add `BsCAdmitted.lean` (all kernel-decidable `Admitted` sub-obligations)
 
-All 12 base modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
-`lean-action@v1`, Lean 4.35.0; run `53075911625`).
+All 15 previous modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
+`lean-action@v1`, Lean 4.35.0; run `53152366043`).
 -/
 
 namespace Solution.MidnightSHA256Pareto
@@ -38,6 +39,7 @@ open Solution.MidnightSHA256Pareto.BsCElab
 open Solution.MidnightSHA256Pareto.BsCCandidate
 open Solution.MidnightSHA256Pareto.BsCShapes
 open Solution.MidnightSHA256Pareto.BsCWitness
+open Solution.MidnightSHA256Pareto.BsCAdmitted
 open Challenge.MidnightSHA256Pareto
 
 /-- Compiled BS-C constraint system. -/
@@ -87,7 +89,7 @@ theorem bsC_points :
        bsCSource.finalize.instanceQueries) = true := by
   decide +kernel
 
-/-- Smoke-check `BsCBridge`, `BsCExport`, `BsCElab`, `BsCCandidate`, `BsCShapes`, and `BsCWitness`. -/
+/-- Smoke-check `BsCBridge`, `BsCExport`, `BsCElab`, `BsCCandidate`, `BsCShapes`, `BsCWitness`, `BsCAdmitted`. -/
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     (bsCAllOps rowF).length = 25 := bsCAllOps_regionCount rowF
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
@@ -114,5 +116,12 @@ example : Rust.Exportable bsCConcreteCandidate.compiled := bsCConcrete_exportabl
 example (hG : bsCConcreteCandidate.compiled.source.gateSpecs.all (fun g => !g.rows) = true)
     (hL : bsCConcreteCandidate.compiled.source.lookups = #[]) :
     Rust.RowsHold bsCConcreteCandidate.compiled := bsCConcrete_rowsHold hG hL
+example :
+    (2 ^ bsCK * Keygen.nextPowerOfTwo (bsCCandidateSource.degree - 1) ≤ 2 ^ 32) ∧
+    bsCCandidateSource.numInstance = 2 ∧
+    (32 ≤ 2 ^ bsCK - (bsCCandidateSource.blindingFactors + 1)) ∧
+    bsCCandidateSource.lookups = #[] ∧
+    bsCCandidateSource.constantColumns = #[] ∧
+    bsCCandidateSource.gateSpecs.all (fun g => !g.rows) = true := bsCCand_admitted_core
 
 end Solution.MidnightSHA256Pareto
