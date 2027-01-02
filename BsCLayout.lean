@@ -1,0 +1,165 @@
+import Midnight.Chips.Layout
+import Midnight.Chips.LayoutLawful
+import Solution.MidnightSHA256Pareto.BsCMain
+import Solution.MidnightSHA256Pareto.BsCOpsLawful
+import Solution.MidnightSHA256Pareto.BsCActivation
+import Solution.MidnightSHA256Pareto.BsCShapes
+
+/-!
+# BS-C `Midnight.Chips.Layout.CertifiedLayout` Proof (`BsCLayout.lean`)
+
+Discharges `Midnight.Chips.Layout.CertifiedLayout` for `bsCAllOps rowF` under `.simple`:
+- `bsCAllOps_tableFixed_nil`: zero `.loadTable` ops so `tableFixed = []`.
+- `bsCAllOps_sourceActivations_nil`: zero enable ops so `sourceActivations = []`.
+- `bsCAllOps_regionAssignFixed_lawful`: every fixed write in `bsCStepRowOps` writes
+  column `⟨0⟩` or `⟨1⟩` (`< 2`) at row `start + r < start + bsCActiveRows ≤ usable`.
+- `bsCAllOps_certifiedLayout`: bundles `LayoutLawful.CertifiedFixed` into
+  `Midnight.Chips.Layout.CertifiedLayout`.
+-/
+
+namespace Solution.MidnightSHA256Pareto.BsCLayout
+
+open Midnight
+open Midnight.Chips
+open Halo2
+open Solution.MidnightSHA256Pareto.BsCMain
+open Solution.MidnightSHA256Pareto.BsCOpsLawful
+open Solution.MidnightSHA256Pareto.BsCActivation
+open Solution.MidnightSHA256Pareto.BsCShapes
+
+/-- `bsCAllOps rowF` emits zero `.loadTable` ops, so `tableFixed` is empty. -/
+theorem bsCAllOps_tableFixed_nil (usable : Nat)
+    (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
+    Halo2.Layout.tableFixed scalarNat usable (bsCAllOps rowF) = [] := by
+  unfold bsCAllOps bsCMsgOps
+  have hmsg : ∀ (l : List (Fin 24)),
+      Halo2.Layout.tableFixed scalarNat usable (l.map bsCMsgRegionOp) = [] := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons i rest ih =>
+      simp only [List.map_cons, bsCMsgRegionOp, Halo2.Layout.tableFixed, ih]
+  have happ : ∀ (xs ys : Operations F),
+      Halo2.Layout.tableFixed scalarNat usable (xs ++ ys) =
+        Halo2.Layout.tableFixed scalarNat usable xs ++
+          Halo2.Layout.tableFixed scalarNat usable ys := by
+    intro xs ys
+    induction xs with
+    | nil => rfl
+    | cons x rest ih =>
+      cases x with
+      | loadTable tbl values =>
+        simp only [List.cons_append, Halo2.Layout.tableFixed, ih, List.append_assoc]
+      | region name body =>
+        simp only [List.cons_append, Halo2.Layout.tableFixed, ih]
+      | constrainInstance cell col row =>
+        simp only [List.cons_append, Halo2.Layout.tableFixed, ih]
+  rw [happ, hmsg]
+  simp only [List.nil_append, Halo2.Layout.tableFixed]
+
+/-- `bsCAllOps rowF` emits zero selector activations under `.simple`. -/
+theorem bsCAllOps_sourceActivations_nil
+    (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
+    Layout.sourceActivations (bsCAllOps rowF) none .simple = [] := by
+  unfold Layout.sourceActivations bsCAllOps bsCMsgOps
+  rw [indexedRegions_msg_append_step]
+  have hact_append : ∀ (starts : List Nat) (xs ys : List (Nat × RegionOperations F)),
+      Halo2.activations starts (xs ++ ys) =
+        Halo2.activations starts xs ++ Halo2.activations starts ys := by
+    intro starts xs ys
+    induction xs with
+    | nil => rfl
+    | cons x rest ih =>
+      simp only [List.cons_append, Halo2.activations, ih, List.append_assoc]
+  rw [hact_append]
+  have hmsg_nil : ∀ (l : List (Fin 24)) (k : Nat) (starts : List Nat),
+      Halo2.activations starts (indexedRegions (l.map bsCMsgRegionOp) k).1 = [] := by
+    intro l k starts
+    induction l generalizing k with
+    | nil => rfl
+    | cons i rest ih =>
+      simp only [List.map_cons, bsCMsgRegionOp, indexedRegions, Halo2.activations,
+        RegionOperations.activations]
+      exact ih (k + 1)
+  rw [hmsg_nil]
+  simp only [List.nil_append, Halo2.activations, List.append_nil]
+  exact activations_nil_of_noEnable _ (bsCStepBody_noEnable bsCActiveRows rowF)
+
+/-- Every fixed write in `bsCAllOps rowF` is in column `< 2` and row `< usable`
+    whenever `place starts 24 + bsCActiveRows ≤ usable`. -/
+theorem bsCAllOps_regionAssignFixed_lawful
+    (starts : List Nat) (usable : Nat)
+    (hstep : Halo2.Layout.place starts 24 + bsCActiveRows ≤ usable)
+    (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
+    LayoutLawful.WritesLawful usable 2
+      (Halo2.Layout.regionAssignFixed scalarNat starts (indexedRegions (bsCAllOps rowF) 0).1) where
+  bounds write hw := by
+    unfold bsCAllOps bsCMsgOps at hw
+    rw [indexedRegions_msg_append_step] at hw
+    unfold Halo2.Layout.regionAssignFixed at hw
+    rw [List.flatMap_append, List.mem_append] at hw
+    have hmsg_nil : ∀ (l : List (Fin 24)) (k : Nat),
+        (indexedRegions (l.map bsCMsgRegionOp) k).1.flatMap
+          (fun (idx, body) =>
+            body.filterMap fun op =>
+              match op with
+              | .assignFixed col row v =>
+                  some (col.index, Halo2.Layout.place starts idx + row, scalarNat v)
+              | _ => none) = [] := by
+      intro l k
+      induction l generalizing k with
+      | nil => rfl
+      | cons i rest ih =>
+        simp only [List.map_cons, bsCMsgRegionOp, indexedRegions, List.flatMap_cons,
+          List.filterMap_cons, List.filterMap_nil, List.nil_append]
+        exact ih (k + 1)
+    rw [hmsg_nil] at hw
+    simp only [List.not_mem_nil, false_or, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+      List.mem_filterMap] at hw
+    rcases hw with ⟨op, hop, hwop⟩
+    have hro : ∃ r ∈ List.range bsCActiveRows, op ∈ bsCStepRowOps r (rowF r).1 (rowF r).2.1 (rowF r).2.2.1 (rowF r).2.2.2 := by
+      unfold bsCStepBody at hop
+      exact List.mem_flatMap.mp hop
+    rcases hro with ⟨r, hr, hrmem⟩
+    have hrlt : r < bsCActiveRows := List.mem_range.mp hr
+    unfold bsCStepRowOps at hrmem
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hrmem
+    rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl
+    · simp at hwop
+    · simp at hwop
+    · simp at hwop
+    · simp at hwop
+    · simp only [Option.some.injEq] at hwop
+      subst hwop
+      exact ⟨by omega, by omega⟩
+    · simp only [Option.some.injEq] at hwop
+      subst hwop
+      exact ⟨by omega, by omega⟩
+
+/-- Full `Midnight.Chips.Layout.CertifiedLayout` proof for `bsCAllOps rowF` under `.simple`,
+    parameterized by the single layout config `cfg` with `constant = none`, `numFixed = 2`,
+    `usableRows ≤ rows`, and `place (simpleStarts (bsCAllOps rowF)) 24 + bsCActiveRows ≤ cfg.usableRows`. -/
+def bsCAllOps_certifiedLayout
+    (cfg : Layout.Config)
+    (permCols : List Halo2.Layout.ColRef)
+    (hconst : cfg.constant = none)
+    (hnumFixed : cfg.numFixed = 2)
+    (husable_le : cfg.usableRows ≤ cfg.rows)
+    (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F)
+    (hstep : Halo2.Layout.place (Layout.simpleStarts (bsCAllOps rowF)) 24 + bsCActiveRows ≤ cfg.usableRows) :
+    Layout.CertifiedLayout (bsCAllOps rowF) permCols cfg .simple where
+  fixedCertificate :=
+    { sourceLawful :=
+        { bounds := fun write hw => by
+            have hmem := Layout.mem_sourceFixedWrites_none hconst hw
+            rw [bsCAllOps_tableFixed_nil, List.nil_append] at hmem
+            have hb := (bsCAllOps_regionAssignFixed_lawful
+              (Layout.simpleStarts (bsCAllOps rowF)) cfg.usableRows hstep rowF).bounds write hmem
+            rw [hnumFixed]
+            exact hb }
+      usable_le_rows := husable_le
+      activationBounds := fun act hact => by
+        rw [hconst, bsCAllOps_sourceActivations_nil] at hact
+        simp at hact }
+
+end Solution.MidnightSHA256Pareto.BsCLayout

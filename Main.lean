@@ -26,6 +26,8 @@ import Solution.MidnightSHA256Pareto.BsCOpsLawful
 import Solution.MidnightSHA256Pareto.BsCActivation
 import Solution.MidnightSHA256Pareto.BsCOpsLawfulFull
 import Solution.MidnightSHA256Pareto.BsCCopyLawful
+import Solution.MidnightSHA256Pareto.BsCLayout
+import Solution.MidnightSHA256Pareto.BsCWellFormed
 
 /-! # BS-C v41: add `BsCCopyLawful.lean` (full `CopyLawful.Lawful` proof)
 
@@ -55,6 +57,8 @@ open Solution.MidnightSHA256Pareto.BsCOpsLawful
 open Solution.MidnightSHA256Pareto.BsCActivation
 open Solution.MidnightSHA256Pareto.BsCOpsLawfulFull
 open Solution.MidnightSHA256Pareto.BsCCopyLawful
+open Solution.MidnightSHA256Pareto.BsCLayout
+open Solution.MidnightSHA256Pareto.BsCWellFormed
 open Challenge.MidnightSHA256Pareto
 
 /-- Compiled BS-C constraint system. -/
@@ -187,5 +191,20 @@ example (gates : List (Halo2.Gate F)) (lookups : List (Halo2.LookupArgument F))
     Midnight.Chips.CopyLawful.Lawful (bsCAllOps rowF) gates lookups fixed permutation
       starts bsCUsableRows none .simple :=
   bsCAllOps_copyLawful gates lookups fixed permutation starts hFix0 hFix1 rowF
+
+attribute [local irreducible] bsCStepBody in
+example
+    (cfg : Midnight.Chips.Layout.Config)
+    (permCols : List Halo2.Layout.ColRef)
+    (hconst : cfg.constant = none)
+    (hnumFixed : cfg.numFixed = 2)
+    (husable_le : cfg.usableRows ≤ cfg.rows)
+    (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F)
+    (hstep : Halo2.Layout.place (Midnight.Chips.Layout.simpleStarts (bsCAllOps rowF)) 24 +
+      bsCActiveRows ≤ cfg.usableRows) :
+    Midnight.Chips.Layout.CertifiedLayout (bsCAllOps rowF) permCols cfg .simple :=
+  bsCAllOps_certifiedLayout cfg permCols hconst hnumFixed husable_le rowF hstep
+example : Solution.MidnightSHA256Pareto.BsCCandidate.bsCCandidateSource.WellFormed :=
+  Solution.MidnightSHA256Pareto.BsCWellFormed.bsCCand_wellFormed
 
 end Solution.MidnightSHA256Pareto
