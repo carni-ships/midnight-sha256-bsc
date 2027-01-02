@@ -133,12 +133,12 @@ theorem bsCAllOps_endpointsValid
     rcases hmsg with ⟨op, hop, hcop⟩
     rw [List.mem_map] at hop
     rcases hop with ⟨i, _, rfl⟩
-    simp [bsCMsgRegionOp] at hcop
+    simp [bsCMsgRegionOp, regionDeclaredCopies, regionOperationDeclaredCopy?] at hcop
   · rw [List.mem_flatMap] at hstep
     rcases hstep with ⟨op, hop, hcop⟩
     simp only [List.mem_singleton] at hop
     subst hop
-    simp only [List.mem_flatMap] at hcop
+    simp only [regionDeclaredCopies, List.mem_filterMap] at hcop
     rcases hcop with ⟨ro, hro, hcro⟩
     have hro' : ∃ r ∈ List.range bsCActiveRows, ro ∈ bsCStepRowOps r rowF := by
       unfold bsCStepBody at hro
@@ -146,7 +146,8 @@ theorem bsCAllOps_endpointsValid
     rcases hro' with ⟨r, _, hrmem⟩
     unfold bsCStepRowOps at hrmem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hrmem
-    rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl <;> simp at hcro
+    rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp [regionOperationDeclaredCopy?] at hcro
 
 attribute [local irreducible] bsCStepBody in
 /-- Full `Midnight.Chips.CopyLawful.Lawful` proof for `bsCAllOps rowF` under `.simple`. -/
