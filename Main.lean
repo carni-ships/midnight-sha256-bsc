@@ -157,7 +157,7 @@ example (counts : Halo2.ConfigureCounts)
   bsC_active_instructionValid counts hAdv hFix rowF
 attribute [local irreducible] bsCStepBody in
 example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
-    (Midnight.Chips.indexedRegions (bsCAllOps rowF) 0).1.length = 25 :=
+    (Halo2.indexedRegions (bsCAllOps rowF) 0).1.length = 25 :=
   bsCAllOps_indexedRegions_len rowF
 
 end Solution.MidnightSHA256Pareto
