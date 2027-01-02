@@ -67,7 +67,7 @@ theorem bsCStepRowOps_registered
   intro op hop
   unfold bsCStepRowOps at hop
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hop
-  rcases hop with rfl | rfl | rfl | rfl | rfl | rfl <;> trivial
+  rcases hop with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [RegionOperation.KeygenRegistered]
 
 /-- The full `nRows` `step_packed` body satisfies `KeygenRegistered`. -/
 theorem bsCStepBody_registered
@@ -85,6 +85,7 @@ theorem bsCStepBody_registered
     (bsCStepRowOps_registered gates lookups fixed perm r
       (rowF r).1 (rowF r).2.1 (rowF r).2.2.1 (rowF r).2.2.2) op hmem
 
+attribute [local irreducible] bsCStepBody in
 /-- `bsCAllOps rowF` satisfies `Operations.KeygenRegistered` for any gate/lookup/fixed/perm lists. -/
 theorem bsCAllOps_registered
     (gates : List (Gate F)) (lookups : List (LookupArgument F))
@@ -113,9 +114,10 @@ theorem bsCAllOps_endpointsValid
     (permutation : List Halo2.Layout.ColRef) (starts : List Nat) (usable : Nat)
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     CopyLawful.EndpointsValid (bsCAllOps rowF) permutation starts usable := by
-  unfold CopyLawful.EndpointsValid CopyLawful.operationDeclaredCopies
+  unfold CopyLawful.EndpointsValid
   rw [List.forall_iff_forall_mem]
   intro c hc
+  unfold operationDeclaredCopies at hc
   unfold bsCAllOps bsCMsgOps at hc
   simp only [List.flatMap_append, List.mem_append, List.flatMap_map, List.flatMap_cons,
     List.flatMap_nil, List.append_nil] at hc
