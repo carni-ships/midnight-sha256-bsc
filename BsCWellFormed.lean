@@ -37,7 +37,7 @@ private theorem bsCCand_gate_lawful_of_valid (g : GateSpec)
     (h2 : g.queries.toList.Forall (fun q => queryAtom q = true ∧ bsCCandidateSource.RegistersQuery q))
     (h3 : g.constraints.toList.Forall (fun c =>
       (g.rows || g.bodyValid c.2) = true ∧
-        c.2.declared (g.queries.toList.map (fun q => (Halo2.Expression.var q : Halo2.Expression Halo2.Query))) = true)) :
+        c.2.declared (g.queries.toList.map (fun q => (Halo2.Expression.var q : Midnight.Keygen.E))) = true)) :
     GateSpec.Lawful bsCCandidateSource g := by
   refine ⟨h1, h2, ?_⟩
   rw [List.forall_iff_forall_mem] at h3 ⊢
@@ -53,7 +53,7 @@ theorem bsCCand_gates_lawful :
   apply bsCCand_gate_lawful_of_valid
   · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall (·.SelectorsAllocated bsCCandidateSource)) g hg
   · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall fun g => g.queries.toList.Forall (fun q => queryAtom q = true ∧ bsCCandidateSource.RegistersQuery q)) g hg
-  · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall fun g => g.constraints.toList.Forall (fun c => (g.rows || g.bodyValid c.2) = true ∧ c.2.declared (g.queries.toList.map (fun q => (Halo2.Expression.var q : Halo2.Expression Halo2.Query))) = true)) g hg
+  · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall fun g => g.constraints.toList.Forall (fun c => (g.rows || g.bodyValid c.2) = true ∧ c.2.declared (g.queries.toList.map (fun q => (Halo2.Expression.var q : Midnight.Keygen.E))) = true)) g hg
 
 theorem bsCCand_lookups_lawful :
     bsCCandidateSource.lookups.toList.Forall (BatchedLookup.Lawful bsCCandidateSource) := by
@@ -89,7 +89,7 @@ set_option maxHeartbeats 1600000 in
 theorem bsCCand_validated : bsCCandidateSource.validate.isOk = true := by
   decide +kernel
 
-set_option maxHeartbeats 400000 in
+set_option maxHeartbeats 800000 in
 /-- Complete `Midnight.Keygen.CS.WellFormed` certificate for `bsCCandidateSource`. -/
 theorem bsCCand_wellFormed : bsCCandidateSource.WellFormed where
   source := bsCCand_source

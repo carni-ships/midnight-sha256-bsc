@@ -136,8 +136,25 @@ theorem bsCAllOps_regionAssignFixed_lawful
         exact ih (k + 1)
     rcases hw with hmsg | hstepw
     · exfalso
-      have hm := hmsg_nil (List.finRange 24) 0
-      simp [hm] at hmsg
+      rw [List.mem_flatMap] at hmsg
+      rcases hmsg with ⟨pair, hpair, hwpair⟩
+      have hmem_msg : ∀ (l : List (Fin 24)) (k : Nat),
+          pair ∈ (indexedRegions (l.map bsCMsgRegionOp) k).1 →
+            (pair.2.filterMap fun op =>
+              match op with
+              | .assignFixed col row v =>
+                  some (col.index, Halo2.Layout.place starts pair.1 + row, scalarNat v)
+              | _ => none) = [] := by
+        intro l k hp
+        induction l generalizing k with
+        | nil => simp [indexedRegions] at hp
+        | cons i rest ih =>
+          simp only [List.map_cons, bsCMsgRegionOp, indexedRegions, List.mem_cons] at hp
+          rcases hp with rfl | hrest
+          · rfl
+          · exact ih (k + 1) hrest
+      rw [hmem_msg (List.finRange 24) 0 hpair] at hwpair
+      exact List.not_mem_nil hwpair
     · simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil,
         List.mem_filterMap] at hstepw
       rcases hstepw with ⟨op, hop, hwop⟩
@@ -151,10 +168,10 @@ theorem bsCAllOps_regionAssignFixed_lawful
       rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl
       · simp only [Option.some.injEq] at hwop
         subst hwop
-        exact ⟨by decide, by dsimp; omega⟩
+        exact ⟨by simp, Nat.lt_of_lt_of_le (Nat.add_lt_add_left hrlt _) hstep⟩
       · simp only [Option.some.injEq] at hwop
         subst hwop
-        exact ⟨by decide, by dsimp; omega⟩
+        exact ⟨by simp, Nat.lt_of_lt_of_le (Nat.add_lt_add_left hrlt _) hstep⟩
       · simp at hwop
       · simp at hwop
       · simp at hwop
