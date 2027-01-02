@@ -182,9 +182,10 @@ attribute [local irreducible] bsCStepBody in
 example (gates : List (Halo2.Gate F)) (lookups : List (Halo2.LookupArgument F))
     (fixed : List (Halo2.Column .fixed)) (permutation : List Halo2.Layout.ColRef)
     (starts : List Nat)
+    (hFix0 : (⟨0⟩ : Halo2.Column .fixed) ∈ fixed) (hFix1 : (⟨1⟩ : Halo2.Column .fixed) ∈ fixed)
     (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     Midnight.Chips.CopyLawful.Lawful (bsCAllOps rowF) gates lookups fixed permutation
       starts bsCUsableRows none .simple :=
-  bsCAllOps_copyLawful gates lookups fixed permutation starts rowF
+  bsCAllOps_copyLawful gates lookups fixed permutation starts hFix0 hFix1 rowF
 
 end Solution.MidnightSHA256Pareto

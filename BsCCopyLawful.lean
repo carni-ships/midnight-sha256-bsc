@@ -7,8 +7,8 @@ import Solution.MidnightSHA256Pareto.BsCCertLayout
 /-! # BS-C Full `CopyLawful.Lawful` Proof (`BsCCopyLawful.lean`)
 
 Closes all 4 fields of `Midnight.Chips.CopyLawful.Lawful` for `bsCAllOps rowF`:
-1. `registered`: `ops.KeygenRegistered gates lookups fixed (perm.map ColRef.toAny)` (every op is
-   `.assignAdvice` or `.assignFixed`, zero gate/lookup/copy registrations required).
+1. `registered`: `ops.KeygenRegistered gates lookups fixed (perm.map ColRef.toAny)`
+   (given `⟨0⟩ ∈ fixed` and `⟨1⟩ ∈ fixed` for the two fixed mask columns `mSh3C`, `mSh10C`).
 2. `laidOut`: `plannerLaidOut .simple (bsCAllOps rowF) = true`.
 3. `constants`: `bsCAllOps_constantsPlaced` (from `BsCCertLayout`).
 4. `endpoints`: `bsCAllOps_endpointsValid` (`operationDeclaredCopies` is empty).
@@ -56,10 +56,11 @@ theorem bsCAllOps_laidOut
   exact laidOut_msg_append_step (List.finRange 24) 0 "step_packed"
     (bsCStepBody bsCActiveRows rowF) (fun r => bsCStepBody_regionLaidOut r bsCActiveRows rowF)
 
-/-- Every op in `bsCStepRowOps` is `.assignFixed` or `.assignAdvice`, so `KeygenRegistered` is trivial. -/
+/-- Every op in `bsCStepRowOps` satisfies `KeygenRegistered` when `⟨0⟩ ∈ fixed` and `⟨1⟩ ∈ fixed`. -/
 theorem bsCStepRowOps_registered
     (gates : List (Gate F)) (lookups : List (LookupArgument F))
     (fixed : List (Column .fixed)) (perm : List AnyColumn)
+    (hFix0 : (⟨0⟩ : Column .fixed) ∈ fixed) (hFix1 : (⟨1⟩ : Column .fixed) ∈ fixed)
     (r : Nat) (aProg eProg wProg accProg : FExpr F) :
     (bsCStepRowOps r aProg eProg wProg accProg).Forall
       (RegionOperation.KeygenRegistered gates lookups fixed perm) := by
@@ -67,13 +68,20 @@ theorem bsCStepRowOps_registered
   intro op hop
   unfold bsCStepRowOps at hop
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hop
-  rcases hop with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [RegionOperation.KeygenRegistered]
+  rcases hop with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hFix0
+  · exact hFix1
+  · trivial
+  · trivial
+  · trivial
+  · trivial
 
 /-- The full `nRows` `step_packed` body satisfies `KeygenRegistered`. -/
 theorem bsCStepBody_registered
     (gates : List (Gate F)) (lookups : List (LookupArgument F))
-    (fixed : List (Column .fixed)) (perm : List AnyColumn) (nRows : Nat)
-    (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
+    (fixed : List (Column .fixed)) (perm : List AnyColumn)
+    (hFix0 : (⟨0⟩ : Column .fixed) ∈ fixed) (hFix1 : (⟨1⟩ : Column .fixed) ∈ fixed)
+    (nRows : Nat) (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     (bsCStepBody nRows rowF).Forall
       (RegionOperation.KeygenRegistered gates lookups fixed perm) := by
   rw [List.forall_iff_forall_mem]
@@ -82,14 +90,15 @@ theorem bsCStepBody_registered
   rw [List.mem_flatMap] at hop
   rcases hop with ⟨r, _, hmem⟩
   exact List.forall_iff_forall_mem.mp
-    (bsCStepRowOps_registered gates lookups fixed perm r
+    (bsCStepRowOps_registered gates lookups fixed perm hFix0 hFix1 r
       (rowF r).1 (rowF r).2.1 (rowF r).2.2.1 (rowF r).2.2.2) op hmem
 
 attribute [local irreducible] bsCStepBody in
-/-- `bsCAllOps rowF` satisfies `Operations.KeygenRegistered` for any gate/lookup/fixed/perm lists. -/
+/-- `bsCAllOps rowF` satisfies `Operations.KeygenRegistered` when `⟨0⟩, ⟨1⟩ ∈ fixed`. -/
 theorem bsCAllOps_registered
     (gates : List (Gate F)) (lookups : List (LookupArgument F))
     (fixed : List (Column .fixed)) (perm : List AnyColumn)
+    (hFix0 : (⟨0⟩ : Column .fixed) ∈ fixed) (hFix1 : (⟨1⟩ : Column .fixed) ∈ fixed)
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     (bsCAllOps rowF).KeygenRegistered gates lookups fixed perm := by
   unfold Operations.KeygenRegistered
@@ -107,7 +116,7 @@ theorem bsCAllOps_registered
     trivial
   · simp only [List.mem_singleton] at hstep
     rw [hstep]
-    exact bsCStepBody_registered gates lookups fixed perm bsCActiveRows rowF
+    exact bsCStepBody_registered gates lookups fixed perm hFix0 hFix1 bsCActiveRows rowF
 
 /-- `bsCAllOps rowF` has zero declared copies, so `EndpointsValid` holds vacuously. -/
 theorem bsCAllOps_endpointsValid
@@ -117,8 +126,7 @@ theorem bsCAllOps_endpointsValid
   unfold CopyLawful.EndpointsValid
   rw [List.forall_iff_forall_mem]
   intro c hc
-  unfold operationDeclaredCopies at hc
-  unfold bsCAllOps bsCMsgOps at hc
+  unfold operationDeclaredCopies bsCAllOps bsCMsgOps at hc
   simp only [List.flatMap_append, List.mem_append, List.flatMap_map, List.flatMap_cons,
     List.flatMap_nil, List.append_nil] at hc
   rcases hc with hmsg | hstep
@@ -126,13 +134,13 @@ theorem bsCAllOps_endpointsValid
     rcases hmsg with ⟨i, _, hi⟩
     simp [bsCMsgRegionOp] at hi
   · unfold bsCStepBody at hstep
-    rw [List.mem_filterMap] at hstep
-    rcases hstep with ⟨op, hop, hsome⟩
-    rw [List.mem_flatMap] at hop
+    simp only [List.mem_flatMap] at hstep
+    rcases hstep with ⟨op, hop, _⟩
+    simp only [List.mem_flatMap] at hop
     rcases hop with ⟨r, _, hrmem⟩
     unfold bsCStepRowOps at hrmem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hrmem
-    rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl <;> simp at hsome
+    rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl <;> contradiction
 
 attribute [local irreducible] bsCStepBody in
 /-- Full `Midnight.Chips.CopyLawful.Lawful` proof for `bsCAllOps rowF` under `.simple`. -/
@@ -140,10 +148,12 @@ def bsCAllOps_copyLawful
     (gates : List (Gate F)) (lookups : List (LookupArgument F))
     (fixed : List (Column .fixed)) (permutation : List Halo2.Layout.ColRef)
     (starts : List Nat)
+    (hFix0 : (⟨0⟩ : Column .fixed) ∈ fixed) (hFix1 : (⟨1⟩ : Column .fixed) ∈ fixed)
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     CopyLawful.Lawful (bsCAllOps rowF) gates lookups fixed permutation starts
       bsCUsableRows none .simple where
-  registered := bsCAllOps_registered gates lookups fixed (permutation.map Halo2.Layout.ColRef.toAny) rowF
+  registered := bsCAllOps_registered gates lookups fixed
+    (permutation.map Halo2.Layout.ColRef.toAny) hFix0 hFix1 rowF
   laidOut := bsCAllOps_laidOut rowF
   constants := bsCAllOps_constantsPlaced rowF
   endpoints := bsCAllOps_endpointsValid permutation starts bsCUsableRows rowF
