@@ -67,15 +67,13 @@ theorem bsC_active_instructionValid (counts : ConfigureCounts)
     (hAdv : counts.numAdviceColumns = 4) (hFix : counts.numFixedColumns = 2)
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     (bsCStepBody bsCActiveRows rowF).Forall
-      (OperationsLawful.InstructionValid counts bsCMsgRows bsCUsableRows) := by
-  have h3 : 3 < counts.numAdviceColumns := hAdv ▸ (by decide : 3 < 4)
-  have h1 : 1 < counts.numFixedColumns := hFix ▸ (by decide : 1 < 2)
-  have hFit : bsCMsgRows + bsCActiveRows ≤ bsCUsableRows := by decide +kernel
-  exact bsCStepBody_instructionValid counts bsCMsgRows bsCUsableRows bsCActiveRows h3 h1 hFit rowF
+      (OperationsLawful.InstructionValid counts bsCMsgRows bsCUsableRows) :=
+  bsCStepBody_instructionValid counts bsCMsgRows bsCUsableRows bsCActiveRows
+    (by rw [hAdv]; decide) (by rw [hFix]; decide) bsCTotalRows_le_usable rowF
 
 /-- A single `assignAdvice` region has zero selector activations. -/
 theorem assignAdvice_activationClosed (gates : List (Gate F)) (lookups : List (LookupArgument F))
-    (col : AdviceColumn) (row : Nat) (prog : FExpr F) :
+    (col : Halo2.Column .advice) (row : Nat) (prog : FExpr F) :
     OperationsLawful.ActivationClosed gates lookups [.assignAdvice col row prog] := by
   unfold OperationsLawful.ActivationClosed OperationsLawful.localActivations Halo2.activations
   simp
