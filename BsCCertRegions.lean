@@ -63,6 +63,7 @@ theorem bsCStepBody_instructionValid (counts : ConfigureCounts) (start usable nR
   exact List.forall_iff_forall_mem.mp hAll op hmem
 
 /-- Specialization of `bsCStepBody_instructionValid` to `BS-C`'s exact layout (`start = 24, nRows = 1984, usable = 2037`). -/
+attribute [local irreducible] bsCStepBody in
 theorem bsC_active_instructionValid (counts : ConfigureCounts)
     (hAdv : counts.numAdviceColumns = 4) (hFix : counts.numFixedColumns = 2)
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
@@ -73,7 +74,7 @@ theorem bsC_active_instructionValid (counts : ConfigureCounts)
 
 /-- A single `assignAdvice` region has zero selector activations. -/
 theorem assignAdvice_activationClosed (gates : List (Gate F)) (lookups : List (LookupArgument F))
-    (col : Halo2.Column .advice) (row : Nat) (prog : FExpr F) :
+    (col : Halo2.Column .advice) (row : Nat) (prog : WitgenIR F 1) :
     OperationsLawful.ActivationClosed gates lookups [.assignAdvice col row prog] := by
   unfold OperationsLawful.ActivationClosed OperationsLawful.localActivations Halo2.activations
   simp
