@@ -56,7 +56,7 @@ theorem instanceCopies_msg_append_step (l : List (Fin 24)) (k : Nat)
   | nil =>
     simp [indexedRegions, hStep]
   | cons i rest ih =>
-    simp only [List.map_cons, List.cons_append, indexedRegions, List.forall_cons]
+    simp only [List.map_cons, List.cons_append, bsCMsgRegionOp, indexedRegions, List.forall_cons]
     refine ⟨?_, ih (k + 1)⟩
     simp [bsCMsgRegionOp, OperationsLawful.instanceCopiesLocal, OperationsLawful.instanceCopyLocal]
 
@@ -92,7 +92,7 @@ theorem regionsValid_msg_append_step (gates : List (Gate F)) (lookups : List (Lo
     omega
   | cons i rest ih =>
     have hk24 : k < 24 := by simp at hBound; omega
-    simp only [List.map_cons, List.cons_append, indexedRegions, List.forall_cons]
+    simp only [List.map_cons, List.cons_append, bsCMsgRegionOp, indexedRegions, List.forall_cons]
     refine ⟨?_, ih (k + 1) (by simp at hBound ⊢; omega)⟩
     refine ⟨?_, ?_, ?_⟩
     · rw [bsCRegionStarts_length]; omega
