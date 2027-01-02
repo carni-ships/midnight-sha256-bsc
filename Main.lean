@@ -24,9 +24,11 @@ import Solution.MidnightSHA256Pareto.BsCCertOps
 import Solution.MidnightSHA256Pareto.BsCCertRegions
 import Solution.MidnightSHA256Pareto.BsCOpsLawful
 import Solution.MidnightSHA256Pareto.BsCActivation
+import Solution.MidnightSHA256Pareto.BsCOpsLawfulFull
 
-/-! # BS-C v39: add `BsCActivation.lean` (`bsCStepBody_activationClosed`)
+/-! # BS-C v40: add `BsCOpsLawfulFull.lean` (`bsCAllOps_lawful`)
 
+Full `Midnight.Chips.OperationsLawful.Lawful` proof assembled for `bsCAllOps rowF` across all 25 regions.
 Single-target `Solution.MidnightSHA256Pareto.Main` build (`concurrency: cancel-in-progress: true`).
 -/
 
@@ -51,6 +53,7 @@ open Solution.MidnightSHA256Pareto.BsCCertOps
 open Solution.MidnightSHA256Pareto.BsCCertRegions
 open Solution.MidnightSHA256Pareto.BsCOpsLawful
 open Solution.MidnightSHA256Pareto.BsCActivation
+open Solution.MidnightSHA256Pareto.BsCOpsLawfulFull
 open Challenge.MidnightSHA256Pareto
 
 /-- Compiled BS-C constraint system. -/
@@ -166,5 +169,13 @@ example (gates : List (Halo2.Gate F)) (lookups : List (Halo2.LookupArgument F))
     Midnight.Chips.OperationsLawful.ActivationClosed gates lookups
       (bsCStepBody bsCActiveRows rowF) :=
   bsC_active_activationClosed gates lookups rowF
+attribute [local irreducible] bsCStepBody in
+example (gates : List (Halo2.Gate F)) (lookups : List (Halo2.LookupArgument F))
+    (counts : Halo2.ConfigureCounts)
+    (hAdv : counts.numAdviceColumns = 4) (hFix : counts.numFixedColumns = 2)
+    (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
+    Midnight.Chips.OperationsLawful.Lawful (bsCAllOps rowF) gates lookups counts
+      bsCRegionStarts bsCUsableRows :=
+  bsCAllOps_lawful gates lookups counts hAdv hFix rowF
 
 end Solution.MidnightSHA256Pareto
