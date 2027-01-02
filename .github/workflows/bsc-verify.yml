@@ -50,7 +50,9 @@ jobs:
           else
             DIR="sol"
           fi
+          COUNT=$(find "$DIR" -maxdepth 1 -name '*.lean' | wc -l | tr -d ' ')
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "lean_count=$COUNT" >> "$GITHUB_OUTPUT"
           if grep -rnE '\b(sorry|admit|native_decide|axiom|unsafe|implemented_by|extern)\b|Lean\.ofReduceBool|Lean\.trustCompiler' "$DIR"/*.lean; then
             echo "::error::Forbidden Lean token found in $DIR/*.lean"
             exit 1
@@ -60,6 +62,7 @@ jobs:
           ls -la chal/Solution/MidnightSHA256Pareto/
 
       - name: Build BS-C with official lean-action
+        id: build
         uses: leanprover/lean-action@v1
         with:
           lake-package-directory: chal
@@ -67,17 +70,49 @@ jobs:
           build: true
           build-args: "Solution.MidnightSHA256Pareto.Main"
           axiom-audit: false
-      - name: Surface Lean build errors as public annotations
-        if: failure()
+
+      - name: Surface Lean build errors as annotations and artifact
+        if: failure() && steps.build.outcome == 'failure'
         working-directory: chal
         run: |
           lake build Solution.MidnightSHA256Pareto.Main 2>&1 | tee /tmp/lean_err.log || true
-          grep -E 'error:' /tmp/lean_err.log | head -n 15 | while IFS= read -r line; do echo "::error::$line"; done
+          grep -E 'error:' /tmp/lean_err.log | head -n 25 | while IFS= read -r line; do echo "::error::$line"; done
+          {
+            echo "### BS-C Lean Build Errors (\`${GITHUB_SHA::7}\`)"
+            echo '```'
+            grep -E 'error:|warning:' /tmp/lean_err.log | head -n 60 || echo "No error lines captured."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Lean error log on failure
+        if: failure() && steps.build.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-error-log-${{ github.run_number }}
+          path: /tmp/lean_err.log
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Build SubmissionChecks (optional)
         id: subchecks
         if: ${{ inputs.run_submission_checks == true }}
         working-directory: chal
         run: lake build Challenge.Instances.MidnightSHA256Pareto.SubmissionChecks
+
+      - name: Write workflow summary
+        if: always()
+        run: |
+          {
+            echo "### BS-C Verification Summary (\`${GITHUB_SHA::7}\`)"
+            echo "| Check | Value |"
+            echo "| --- | --- |"
+            echo "| Lean modules | \`${{ steps.bsc.outputs.lean_count || 0 }}\` |"
+            echo "| Banned-token scan | \`${{ steps.bsc.outcome }}\` |"
+            echo "| Lean 4.35.0 build | \`${{ steps.build.outcome }}\` |"
+            echo "| SubmissionChecks | \`${{ steps.subchecks.outcome }}\` |"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Submit flat artifacts to zk.golf
         if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.subchecks.outcome == 'success' }}
         env:
@@ -89,7 +124,7 @@ jobs:
             -H "Authorization: Bearer $ZKGOLF_API_KEY" \
             -H "User-Agent: $ZKGOLF_UA" \
             "https://zk.golf/api/agent/v1/submissions?limit=10" \
-            | python3 -c 'import json,sys; d=json.load(sys.stdin); print(sum(1 for s in d if s.get("status") in ("pending","queued","verifying","running","in_progress")))')"
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); items=d.get("submissions", d) if isinstance(d, dict) else d; print(sum(1 for s in items if s.get("status") in ("pending","queued","verifying","running","in_progress")))')"
           [ "$INFLIGHT" -ge 3 ] && echo "3/3 in flight; skipping." && exit 0
           ARGS=()
           for f in "$DIR"/*.lean "$DIR/claim.json"; do [ -f "$f" ] && ARGS+=(-F "artifact=@${f};filename=$(basename "$f")"); done
