@@ -22,11 +22,12 @@ import Solution.MidnightSHA256Pareto.BsCCertificate
 import Solution.MidnightSHA256Pareto.BsCCertLayout
 import Solution.MidnightSHA256Pareto.BsCCertOps
 import Solution.MidnightSHA256Pareto.BsCCertRegions
+import Solution.MidnightSHA256Pareto.BsCOpsLawful
 
-/-! # BS-C v37: add `BsCCertRegions.lean` (`InstructionValid` & `ActivationClosed`)
+/-! # BS-C v38: add `BsCOpsLawful.lean` (`bsCStepBody_noEnable`, `indexedRegions_len = 25`)
 
-All 19 previous modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
-`lean-action@v1`, Lean 4.35.0; run `53224583736`).
+All 20 previous modules verified green via GitHub Actions (`carni-ships/midnight-sha256-bsc`,
+`lean-action@v1`, Lean 4.35.0; run `53254413676`, single-target `Main` build).
 -/
 
 namespace Solution.MidnightSHA256Pareto
@@ -48,6 +49,7 @@ open Solution.MidnightSHA256Pareto.BsCCertificate
 open Solution.MidnightSHA256Pareto.BsCCertLayout
 open Solution.MidnightSHA256Pareto.BsCCertOps
 open Solution.MidnightSHA256Pareto.BsCCertRegions
+open Solution.MidnightSHA256Pareto.BsCOpsLawful
 open Challenge.MidnightSHA256Pareto
 
 /-- Compiled BS-C constraint system. -/
@@ -153,5 +155,9 @@ example (counts : Halo2.ConfigureCounts)
     (bsCStepBody bsCActiveRows rowF).Forall
       (Midnight.Chips.OperationsLawful.InstructionValid counts bsCMsgRows bsCUsableRows) :=
   bsC_active_instructionValid counts hAdv hFix rowF
+attribute [local irreducible] bsCStepBody in
+example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
+    (Midnight.Chips.indexedRegions (bsCAllOps rowF) 0).1.length = 25 :=
+  bsCAllOps_indexedRegions_len rowF
 
 end Solution.MidnightSHA256Pareto
