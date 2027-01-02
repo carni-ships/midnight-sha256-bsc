@@ -137,8 +137,7 @@ theorem bsCAllOps_regionAssignFixed_lawful
     rcases hw with hmsg | hstepw
     · exfalso
       have hm := hmsg_nil (List.finRange 24) 0
-      simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil] at hm
-      simpa [hm] using hmsg
+      simp [hm] at hmsg
     · simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil,
         List.mem_filterMap] at hstepw
       rcases hstepw with ⟨op, hop, hwop⟩
@@ -152,10 +151,10 @@ theorem bsCAllOps_regionAssignFixed_lawful
       rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl
       · simp only [Option.some.injEq] at hwop
         subst hwop
-        exact ⟨by omega, by omega⟩
+        exact ⟨by decide, by dsimp; omega⟩
       · simp only [Option.some.injEq] at hwop
         subst hwop
-        exact ⟨by omega, by omega⟩
+        exact ⟨by decide, by dsimp; omega⟩
       · simp at hwop
       · simp at hwop
       · simp at hwop
