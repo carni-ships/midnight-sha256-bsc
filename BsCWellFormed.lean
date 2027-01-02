@@ -32,13 +32,18 @@ theorem bsCCand_instance_alloc :
     QueryLayout.Allocated bsCCandidateSource.numInstance bsCCandidateSource.instanceQueries := by
   decide +kernel
 
+set_option maxHeartbeats 800000 in
 theorem bsCCand_gates_lawful :
     bsCCandidateSource.gateSpecs.Forall (GateSpec.Lawful bsCCandidateSource) := by
+  haveI : DecidablePred (GateSpec.Lawful bsCCandidateSource) := fun g => by
+    unfold GateSpec.Lawful
+    infer_instance
   decide +kernel
 
 theorem bsCCand_lookups_lawful :
     bsCCandidateSource.lookups.toList.Forall (BatchedLookup.Lawful bsCCandidateSource) := by
-  decide +kernel
+  rw [bsCCandidateSource_lookups_empty]
+  simp
 
 theorem bsCCand_permutation_lawful :
     bsCCandidateSource.permutation.toList.Nodup ∧
@@ -65,6 +70,7 @@ theorem bsCCand_selectorKinds :
 theorem bsCCand_constants_wf : bsCCandidateSource.ConstantsWellFormed := by
   decide +kernel
 
+set_option maxHeartbeats 800000 in
 theorem bsCCand_validated : bsCCandidateSource.validate.isOk = true := by
   decide +kernel
 

@@ -1,6 +1,7 @@
 import Midnight.Chips.Layout
 import Midnight.Chips.LayoutLawful
 import Solution.MidnightSHA256Pareto.BsCMain
+import Solution.MidnightSHA256Pareto.BsCSynth
 import Solution.MidnightSHA256Pareto.BsCOpsLawful
 import Solution.MidnightSHA256Pareto.BsCActivation
 import Solution.MidnightSHA256Pareto.BsCShapes
@@ -23,9 +24,19 @@ open Midnight
 open Midnight.Chips
 open Halo2
 open Solution.MidnightSHA256Pareto.BsCMain
+open Solution.MidnightSHA256Pareto.BsCSynth
 open Solution.MidnightSHA256Pareto.BsCOpsLawful
 open Solution.MidnightSHA256Pareto.BsCActivation
 open Solution.MidnightSHA256Pareto.BsCShapes
+
+private theorem indexedRegions_msg_append_eq (l : List (Fin 24)) (k : Nat)
+    (stepName : String) (stepBody : RegionOperations F) :
+    (indexedRegions (l.map bsCMsgRegionOp ++ [.region stepName stepBody]) k).1 =
+      (indexedRegions (l.map bsCMsgRegionOp) k).1 ++ [(k + l.length, stepBody)] := by
+  induction l generalizing k with
+  | nil => simp [indexedRegions]
+  | cons i rest ih =>
+    simp [indexedRegions, bsCMsgRegionOp, ih, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
 
 /-- `bsCAllOps rowF` emits zero `.loadTable` ops, so `tableFixed` is empty. -/
 theorem bsCAllOps_tableFixed_nil (usable : Nat)
@@ -62,7 +73,7 @@ theorem bsCAllOps_sourceActivations_nil
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
     Layout.sourceActivations (bsCAllOps rowF) none .simple = [] := by
   unfold Layout.sourceActivations bsCAllOps bsCMsgOps
-  rw [indexedRegions_msg_append_step]
+  rw [indexedRegions_msg_append_eq]
   have hact_append : ∀ (starts : List Nat) (xs ys : List (Nat × RegionOperations F)),
       Halo2.activations starts (xs ++ ys) =
         Halo2.activations starts xs ++ Halo2.activations starts ys := by
@@ -95,7 +106,7 @@ theorem bsCAllOps_regionAssignFixed_lawful
       (Halo2.Layout.regionAssignFixed scalarNat starts (indexedRegions (bsCAllOps rowF) 0).1) where
   bounds write hw := by
     unfold bsCAllOps bsCMsgOps at hw
-    rw [indexedRegions_msg_append_step] at hw
+    rw [indexedRegions_msg_append_eq] at hw
     unfold Halo2.Layout.regionAssignFixed at hw
     rw [List.flatMap_append, List.mem_append] at hw
     have hmsg_nil : ∀ (l : List (Fin 24)) (k : Nat),
