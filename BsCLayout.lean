@@ -68,6 +68,19 @@ theorem bsCAllOps_tableFixed_nil (usable : Nat)
   rw [happ, hmsg]
   simp only [List.nil_append, Halo2.Layout.tableFixed]
 
+private theorem activations_single_noEnable (starts : List Nat) (idx : Nat)
+    (body : RegionOperations F)
+    (h : body.Forall (fun op => isEnableOp op = false)) :
+    Halo2.activations starts [(idx, body)] = [] := by
+  induction body with
+  | nil => simp [Halo2.activations]
+  | cons op rest ih =>
+    rw [List.forall_cons] at h
+    rcases h with ⟨h1, h2⟩
+    cases op <;> simp [isEnableOp] at h1
+    all_goals
+      simpa [Halo2.activations] using ih h2
+
 /-- `bsCAllOps rowF` emits zero selector activations under `.simple`. -/
 theorem bsCAllOps_sourceActivations_nil
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
@@ -78,10 +91,7 @@ theorem bsCAllOps_sourceActivations_nil
       Halo2.activations starts (xs ++ ys) =
         Halo2.activations starts xs ++ Halo2.activations starts ys := by
     intro starts xs ys
-    induction xs with
-    | nil => rfl
-    | cons x rest ih =>
-      simp only [List.cons_append, Halo2.activations, ih, List.append_assoc]
+    simp [Halo2.activations, List.flatMap_append]
   rw [hact_append]
   have hmsg_nil : ∀ (l : List (Fin 24)) (k : Nat) (starts : List Nat),
       Halo2.activations starts (indexedRegions (l.map bsCMsgRegionOp) k).1 = [] := by
@@ -90,11 +100,10 @@ theorem bsCAllOps_sourceActivations_nil
     | nil => rfl
     | cons i rest ih =>
       simp only [List.map_cons, bsCMsgRegionOp, indexedRegions, Halo2.activations,
-        RegionOperations.activations]
+        List.flatMap_cons, List.filterMap_cons, List.filterMap_nil, List.nil_append]
       exact ih (k + 1)
-  rw [hmsg_nil]
-  simp only [List.nil_append, Halo2.activations, List.append_nil]
-  exact activations_nil_of_noEnable _ (bsCStepBody_noEnable bsCActiveRows rowF)
+  rw [hmsg_nil, List.nil_append]
+  exact activations_single_noEnable _ _ _ (bsCStepBody_noEnable bsCActiveRows rowF)
 
 /-- Every fixed write in `bsCAllOps rowF` is in column `< 2` and row `< usable`
     whenever `place starts 24 + bsCActiveRows ≤ usable`. -/
@@ -124,28 +133,32 @@ theorem bsCAllOps_regionAssignFixed_lawful
         simp only [List.map_cons, bsCMsgRegionOp, indexedRegions, List.flatMap_cons,
           List.filterMap_cons, List.filterMap_nil, List.nil_append]
         exact ih (k + 1)
-    rw [hmsg_nil] at hw
-    simp only [List.not_mem_nil, false_or, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-      List.mem_filterMap] at hw
-    rcases hw with ⟨op, hop, hwop⟩
-    have hro : ∃ r ∈ List.range bsCActiveRows, op ∈ bsCStepRowOps r (rowF r).1 (rowF r).2.1 (rowF r).2.2.1 (rowF r).2.2.2 := by
-      unfold bsCStepBody at hop
-      exact List.mem_flatMap.mp hop
-    rcases hro with ⟨r, hr, hrmem⟩
-    have hrlt : r < bsCActiveRows := List.mem_range.mp hr
-    unfold bsCStepRowOps at hrmem
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hrmem
-    rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl
-    · simp at hwop
-    · simp at hwop
-    · simp at hwop
-    · simp at hwop
-    · simp only [Option.some.injEq] at hwop
-      subst hwop
-      exact ⟨by omega, by omega⟩
-    · simp only [Option.some.injEq] at hwop
-      subst hwop
-      exact ⟨by omega, by omega⟩
+    rcases hw with hmsg | hstepw
+    · exfalso
+      have hm := hmsg_nil (List.finRange 24) 0
+      rw [hm] at hmsg
+      exact List.not_mem_nil hmsg
+    · simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil,
+        List.mem_filterMap] at hstepw
+      rcases hstepw with ⟨op, hop, hwop⟩
+      have hro : ∃ r ∈ List.range bsCActiveRows, op ∈ bsCStepRowOps r (rowF r).1 (rowF r).2.1 (rowF r).2.2.1 (rowF r).2.2.2 := by
+        unfold bsCStepBody at hop
+        exact List.mem_flatMap.mp hop
+      rcases hro with ⟨r, hr, hrmem⟩
+      have hrlt : r < bsCActiveRows := List.mem_range.mp hr
+      unfold bsCStepRowOps at hrmem
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hrmem
+      rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl
+      · simp at hwop
+      · simp at hwop
+      · simp at hwop
+      · simp at hwop
+      · simp only [Option.some.injEq] at hwop
+        subst hwop
+        exact ⟨by omega, by omega⟩
+      · simp only [Option.some.injEq] at hwop
+        subst hwop
+        exact ⟨by omega, by omega⟩
 
 /-- Full `Midnight.Chips.Layout.CertifiedLayout` proof for `bsCAllOps rowF` under `.simple`,
     parameterized by the single layout config `cfg` with `constant = none`, `numFixed = 2`,

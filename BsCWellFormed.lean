@@ -32,13 +32,28 @@ theorem bsCCand_instance_alloc :
     QueryLayout.Allocated bsCCandidateSource.numInstance bsCCandidateSource.instanceQueries := by
   decide +kernel
 
+private theorem bsCCand_gate_lawful_of_valid (g : GateSpec)
+    (h1 : g.SelectorsAllocated bsCCandidateSource)
+    (h2 : g.queries.toList.Forall (fun q => Halo2.queryAtom q = true ∧ bsCCandidateSource.RegistersQuery q))
+    (h3 : g.constraints.toList.Forall (fun c =>
+      (g.rows || g.bodyValid c.2) = true ∧
+        c.2.declared (g.queries.toList.map (Halo2.Expression.var ·)) = true)) :
+    GateSpec.Lawful bsCCandidateSource g := by
+  refine ⟨h1, h2, ?_⟩
+  rw [List.forall_iff_forall_mem] at h3 ⊢
+  intro c hc
+  obtain ⟨hv, hd⟩ := h3 c hc
+  exact ⟨hv, (Halo2.Expression.declared_iff c.2 _).mp hd⟩
+
 set_option maxHeartbeats 800000 in
 theorem bsCCand_gates_lawful :
     bsCCandidateSource.gateSpecs.Forall (GateSpec.Lawful bsCCandidateSource) := by
-  haveI : DecidablePred (GateSpec.Lawful bsCCandidateSource) := fun g => by
-    unfold GateSpec.Lawful
-    infer_instance
-  decide +kernel
+  rw [List.forall_iff_forall_mem]
+  intro g hg
+  apply bsCCand_gate_lawful_of_valid
+  · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall (·.SelectorsAllocated bsCCandidateSource)) g hg
+  · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall fun g => g.queries.toList.Forall (fun q => Halo2.queryAtom q = true ∧ bsCCandidateSource.RegistersQuery q)) g hg
+  · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall fun g => g.constraints.toList.Forall (fun c => (g.rows || g.bodyValid c.2) = true ∧ c.2.declared (g.queries.toList.map (Halo2.Expression.var ·)) = true)) g hg
 
 theorem bsCCand_lookups_lawful :
     bsCCandidateSource.lookups.toList.Forall (BatchedLookup.Lawful bsCCandidateSource) := by
@@ -70,7 +85,7 @@ theorem bsCCand_selectorKinds :
 theorem bsCCand_constants_wf : bsCCandidateSource.ConstantsWellFormed := by
   decide +kernel
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 1600000 in
 theorem bsCCand_validated : bsCCandidateSource.validate.isOk = true := by
   decide +kernel
 
