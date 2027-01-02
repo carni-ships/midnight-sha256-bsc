@@ -73,11 +73,18 @@ theorem bsC_active_instructionValid (counts : ConfigureCounts)
   have hFit : bsCMsgRows + bsCActiveRows ≤ bsCUsableRows := by decide +kernel
   exact bsCStepBody_instructionValid counts bsCMsgRows bsCUsableRows bsCActiveRows h3 h1 hFit rowF
 
+/-- A single `assignAdvice` region has zero selector activations. -/
+theorem assignAdvice_activationClosed (gates : List (Gate F)) (lookups : List (LookupArgument F))
+    (col : AdviceColumn) (row : Nat) (prog : FExpr F) :
+    OperationsLawful.ActivationClosed gates lookups [.assignAdvice col row prog] := by
+  unfold OperationsLawful.ActivationClosed OperationsLawful.localActivations Halo2.activations
+  simp
+
 /-- Each message-byte region has zero selector activations, so `ActivationClosed` holds vacuously. -/
 theorem bsCMsgRegion_activationClosed (gates : List (Gate F)) (lookups : List (LookupArgument F))
     (i : Fin 24) :
     OperationsLawful.ActivationClosed gates lookups
-      [.assignAdvice ⟨1⟩ 0 (bsCMsgPrograms.get i)] := by
-  simp [OperationsLawful.ActivationClosed, OperationsLawful.localActivations, Halo2.activations]
+      [.assignAdvice ⟨1⟩ 0 (bsCMsgPrograms.get i)] :=
+  assignAdvice_activationClosed gates lookups ⟨1⟩ 0 (bsCMsgPrograms.get i)
 
 end Solution.MidnightSHA256Pareto.BsCCertRegions
