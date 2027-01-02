@@ -31,12 +31,12 @@ jobs:
 
     steps:
       - name: Checkout solution repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: sol
 
       - name: Checkout pinned midnight-sha256-challenge
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.CHALLENGE_REPO }}
           ref: ${{ env.CHALLENGE_REF }}
@@ -86,7 +86,7 @@ jobs:
 
       - name: Upload Lean error log on failure
         if: failure() && steps.build.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lean-error-log-${{ github.run_number }}
           path: /tmp/lean_err.log
