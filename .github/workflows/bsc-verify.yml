@@ -97,7 +97,12 @@ jobs:
         id: subchecks
         if: ${{ inputs.run_submission_checks == true }}
         working-directory: chal
-        run: lake build Challenge.Instances.MidnightSHA256Pareto.SubmissionChecks
+        run: |
+          if [ ! -f Challenge/Instances/MidnightSHA256Pareto/SubmissionChecks.lean ]; then
+            echo "::error::Challenge/Instances/MidnightSHA256Pareto/SubmissionChecks.lean not found at pinned CHALLENGE_REF ($CHALLENGE_REF)"
+            exit 1
+          fi
+          lake build Challenge.Instances.MidnightSHA256Pareto.SubmissionChecks
 
       - name: Write workflow summary
         if: always()
@@ -114,7 +119,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Submit flat artifacts to zk.golf
-        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.subchecks.outcome == 'success' }}
+        if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.subchecks.outcome == 'success' }}
         env:
           ZKGOLF_API_KEY: ${{ secrets.ZKGOLF_API_KEY }}
           ZKGOLF_UA: "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
