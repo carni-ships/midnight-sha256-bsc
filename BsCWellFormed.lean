@@ -34,10 +34,10 @@ theorem bsCCand_instance_alloc :
 
 private theorem bsCCand_gate_lawful_of_valid (g : GateSpec)
     (h1 : g.SelectorsAllocated bsCCandidateSource)
-    (h2 : g.queries.toList.Forall (fun q => Halo2.queryAtom q = true ∧ bsCCandidateSource.RegistersQuery q))
+    (h2 : g.queries.toList.Forall (fun q => queryAtom q = true ∧ bsCCandidateSource.RegistersQuery q))
     (h3 : g.constraints.toList.Forall (fun c =>
       (g.rows || g.bodyValid c.2) = true ∧
-        c.2.declared (g.queries.toList.map (Halo2.Expression.var ·)) = true)) :
+        c.2.declared (g.queries.toList.map (.var ·)) = true)) :
     GateSpec.Lawful bsCCandidateSource g := by
   refine ⟨h1, h2, ?_⟩
   rw [List.forall_iff_forall_mem] at h3 ⊢
@@ -52,8 +52,8 @@ theorem bsCCand_gates_lawful :
   intro g hg
   apply bsCCand_gate_lawful_of_valid
   · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall (·.SelectorsAllocated bsCCandidateSource)) g hg
-  · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall fun g => g.queries.toList.Forall (fun q => Halo2.queryAtom q = true ∧ bsCCandidateSource.RegistersQuery q)) g hg
-  · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall fun g => g.constraints.toList.Forall (fun c => (g.rows || g.bodyValid c.2) = true ∧ c.2.declared (g.queries.toList.map (Halo2.Expression.var ·)) = true)) g hg
+  · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall fun g => g.queries.toList.Forall (fun q => queryAtom q = true ∧ bsCCandidateSource.RegistersQuery q)) g hg
+  · exact List.forall_iff_forall_mem.mp (by decide +kernel : bsCCandidateSource.gateSpecs.Forall fun g => g.constraints.toList.Forall (fun c => (g.rows || g.bodyValid c.2) = true ∧ c.2.declared (g.queries.toList.map (.var ·)) = true)) g hg
 
 theorem bsCCand_lookups_lawful :
     bsCCandidateSource.lookups.toList.Forall (BatchedLookup.Lawful bsCCandidateSource) := by

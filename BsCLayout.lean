@@ -81,6 +81,7 @@ private theorem activations_single_noEnable (starts : List Nat) (idx : Nat)
     all_goals
       simpa [Halo2.activations] using ih h2
 
+attribute [local irreducible] bsCStepBody in
 /-- `bsCAllOps rowF` emits zero selector activations under `.simple`. -/
 theorem bsCAllOps_sourceActivations_nil
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
@@ -136,8 +137,8 @@ theorem bsCAllOps_regionAssignFixed_lawful
     rcases hw with hmsg | hstepw
     · exfalso
       have hm := hmsg_nil (List.finRange 24) 0
-      rw [hm] at hmsg
-      exact List.not_mem_nil hmsg
+      simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil] at hm
+      simpa [hm] using hmsg
     · simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil,
         List.mem_filterMap] at hstepw
       rcases hstepw with ⟨op, hop, hwop⟩
@@ -149,16 +150,16 @@ theorem bsCAllOps_regionAssignFixed_lawful
       unfold bsCStepRowOps at hrmem
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hrmem
       rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl
-      · simp at hwop
-      · simp at hwop
-      · simp at hwop
-      · simp at hwop
       · simp only [Option.some.injEq] at hwop
         subst hwop
         exact ⟨by omega, by omega⟩
       · simp only [Option.some.injEq] at hwop
         subst hwop
         exact ⟨by omega, by omega⟩
+      · simp at hwop
+      · simp at hwop
+      · simp at hwop
+      · simp at hwop
 
 /-- Full `Midnight.Chips.Layout.CertifiedLayout` proof for `bsCAllOps rowF` under `.simple`,
     parameterized by the single layout config `cfg` with `constant = none`, `numFixed = 2`,
