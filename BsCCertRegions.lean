@@ -62,8 +62,8 @@ theorem bsCStepBody_instructionValid (counts : ConfigureCounts) (start usable nR
     (rowF r).1 (rowF r).2.1 (rowF r).2.2.1 (rowF r).2.2.2
   exact List.forall_iff_forall_mem.mp hAll op hmem
 
-/-- Specialization of `bsCStepBody_instructionValid` to `BS-C`'s exact layout (`start = 24, nRows = 1984, usable = 2037`). -/
 attribute [local irreducible] bsCStepBody in
+/-- Specialization of `bsCStepBody_instructionValid` to `BS-C`'s exact layout (`start = 24, nRows = 1984, usable = 2037`). -/
 theorem bsC_active_instructionValid (counts : ConfigureCounts)
     (hAdv : counts.numAdviceColumns = 4) (hFix : counts.numFixedColumns = 2)
     (rowF : Nat → FExpr F × FExpr F × FExpr F × FExpr F) :
