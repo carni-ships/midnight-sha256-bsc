@@ -140,7 +140,8 @@ theorem bsCAllOps_endpointsValid
     subst hop
     simp only [regionDeclaredCopies, List.mem_filterMap] at hcop
     rcases hcop with ⟨ro, hro, hcro⟩
-    have hro' : ∃ r ∈ List.range bsCActiveRows, ro ∈ bsCStepRowOps r rowF := by
+    have hro' : ∃ r ∈ List.range bsCActiveRows,
+        ro ∈ bsCStepRowOps r (rowF r).1 (rowF r).2.1 (rowF r).2.2.1 (rowF r).2.2.2 := by
       unfold bsCStepBody at hro
       exact List.mem_flatMap.mp hro
     rcases hro' with ⟨r, _, hrmem⟩
