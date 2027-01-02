@@ -51,7 +51,6 @@ theorem bsCAllOps_tableColumns_nil
     rfl
   · simp only [List.mem_singleton] at hstep
     rw [hstep]
-    rfl
 
 /-- `OperationsLawful.Lawful.tablesDistinct` holds trivially (`[]` is `Nodup`). -/
 theorem bsCAllOps_tablesDistinct
