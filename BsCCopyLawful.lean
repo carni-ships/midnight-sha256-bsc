@@ -127,20 +127,26 @@ theorem bsCAllOps_endpointsValid
   rw [List.forall_iff_forall_mem]
   intro c hc
   unfold operationDeclaredCopies bsCAllOps bsCMsgOps at hc
-  simp only [List.flatMap_append, List.mem_append, List.flatMap_map, List.flatMap_cons,
-    List.flatMap_nil, List.append_nil] at hc
+  rw [List.flatMap_append, List.mem_append] at hc
   rcases hc with hmsg | hstep
   · rw [List.mem_flatMap] at hmsg
-    rcases hmsg with ⟨i, _, hi⟩
-    simp [bsCMsgRegionOp] at hi
-  · unfold bsCStepBody at hstep
-    simp only [List.mem_flatMap] at hstep
-    rcases hstep with ⟨op, hop, _⟩
-    simp only [List.mem_flatMap] at hop
-    rcases hop with ⟨r, _, hrmem⟩
+    rcases hmsg with ⟨op, hop, hcop⟩
+    rw [List.mem_map] at hop
+    rcases hop with ⟨i, _, rfl⟩
+    simp [bsCMsgRegionOp] at hcop
+  · rw [List.mem_flatMap] at hstep
+    rcases hstep with ⟨op, hop, hcop⟩
+    simp only [List.mem_singleton] at hop
+    subst hop
+    simp only [List.mem_flatMap] at hcop
+    rcases hcop with ⟨ro, hro, hcro⟩
+    have hro' : ∃ r ∈ List.range bsCActiveRows, ro ∈ bsCStepRowOps r rowF := by
+      unfold bsCStepBody at hro
+      exact List.mem_flatMap.mp hro
+    rcases hro' with ⟨r, _, hrmem⟩
     unfold bsCStepRowOps at hrmem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hrmem
-    rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl <;> contradiction
+    rcases hrmem with rfl | rfl | rfl | rfl | rfl | rfl <;> simp at hcro
 
 attribute [local irreducible] bsCStepBody in
 /-- Full `Midnight.Chips.CopyLawful.Lawful` proof for `bsCAllOps rowF` under `.simple`. -/
