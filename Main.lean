@@ -146,6 +146,7 @@ example (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2
 example (region : Nat) (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
     Midnight.Chips.OperationsLawful.instanceCopiesLocal region (bsCStepBody bsCActiveRows rowF) = true :=
   bsCStepBody_instanceCopiesLocal region bsCActiveRows rowF
+attribute [local irreducible] bsCStepBody in
 example (counts : Halo2.ConfigureCounts)
     (hAdv : counts.numAdviceColumns = 4) (hFix : counts.numFixedColumns = 2)
     (rowF : Nat → Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F × Halo2.FExpr F) :
